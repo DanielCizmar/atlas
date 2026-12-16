@@ -2,7 +2,7 @@
 
 > **Explore. Simulate. Discover. Experience.**
 >
-> Verzia špecifikácie: 1.0 | Stav: plánovaný projekt
+> Špecifikácia v1.1 · 16. 12. 2026 · Schválený plán vývoja
 
 ## 1. Vízia projektu
 
@@ -41,7 +41,7 @@ Po otvorení aplikácie sa zobrazí samostatné celoobrazovkové hlavné menu. P
 | 07 | Moments | Astronomické udalosti a plánovanie pozorovania | `/moments` |
 | 08 | Director | Automatické filmové sekvencie | `/director` |
 
-Hlavné menu (`/`) bude obsahovať vizuálne karty modulov, jemné animácie, jednotný branding a prístup k nastaveniam. Každý modul bude mať vlastnú scénu, relevantné dátové vrstvy, ovládacie prvky a informačné panely. Navigácia umožní návrat do menu aj priame prepínanie modulov. Spoločný čas a stav scény sa pri kompatibilných prechodoch zachovajú.
+Hlavné menu (`/`) bude obsahovať vizuálne karty modulov, jemné animácie, jednotný branding a prístup k nastaveniam. Modul určuje ovládanie, aktívne vrstvy a panely. Earth, Aviation, Maritime a Orbital zdieľajú jednu scénu Zeme. Moments a Director môžu otvárať existujúce scény. Sky a Solar System dostanú vlastný pohľad podľa potreby. Navigácia umožní návrat do menu aj priame prepínanie modulov. Spoločný čas a stav scény sa pri kompatibilných prechodoch zachovajú.
 
 ## 3. Funkčné požiadavky
 
@@ -125,9 +125,11 @@ Príklad sekvencie: východ Slnka nad Zemou → prechod k ISS → sledovanie lie
 
 ## 4. Čas a dôveryhodnosť dát
 
-ATLAS musí rozlišovať tri režimy:
+Časová os určuje, **kedy** sa pozeráme. Používateľ môže sledovať aktuálny čas alebo nastaviť konkrétny okamih, pauzu a rýchlosť. Čas sa uchováva v UTC, rozhranie zobrazuje aj časové pásmo.
 
-| Režim | Význam |
+Každá vrstva zvlášť uvádza, **odkiaľ pochádza poloha alebo hodnota**. V tej istej scéne môže mať lietadlo poslednú nameranú polohu LIVE a ISS polohu vypočítanú pre rovnaký okamih s označením SIMULATION. Ak používateľ zastaví čas, nové merania nesmú posúvať objekty v zastavenej scéne.
+
+| Označenie vrstvy | Význam |
 |---|---|
 | LIVE | Najnovšie dostupné pozorované dáta; nemusia byť okamžité ani úplné. |
 | REPLAY | Skutočne zaznamenané historické dáta v dostupnom časovom rozsahu. |
@@ -139,96 +141,160 @@ ATLAS musí rozlišovať tri režimy:
 - Dátové vrstvy zobrazia zdroj, čas poslednej aktualizácie, jednotky a prípadnú nedostupnosť alebo neaktuálnosť dát.
 - Pri výpadku zdroja sa aplikácia nesmie tváriť, že staré alebo ilustračné dáta sú živé.
 
+### Prvé použiteľné verzie a hranice presnosti
+
+Všetkých 29 bodov v § 3 zostáva cieľom. Nasledujúce kroky určujú poradie a overiteľný výsledok prvej implementácie.
+
+| Oblasť | Prvý výsledok | Ďalšie rozšírenie alebo podmienka |
+|---|---|---|
+| F01–F02, F23 | Vlastná denná a nočná vrstva, atmosféra, kamera a ovládanie času. | Odlesky oceánov posúdiť na mobile. Otestovať rovnodennosť a slnovrat. |
+| F03–F04 | Predpoveď polárnej žiary, potom jedna vrstva teploty z globálnej mriežky. | Vietor potrebuje obe zložky rýchlosti. Zrážky a búrky uviesť podľa typu zdroja a času platnosti. |
+| F05–F07 | Jedna oblasť, identifikátor objektu, čas merania, poloha a dostupné údaje. | Trasu letu ani destináciu neodvodzovať zo smeru pohybu. Po výpadku ukončiť odhad a označiť poslednú polohu. |
+| F08–F11 | ISS a jej stopa na Zemi, potom skupiny družíc a odpad. | Prioritne GP vo formáte OMM JSON, TLE len pre kompatibilitu. Uchovať epochu dráhy aj čas načítania. Štarty majú samostatný zdroj. |
+| F12–F17 | Ručná poloha pozorovateľa, obloha, Mesiac a planéty. | Dopravné objekty v Above Me iba pri dostupných dátach. Senzory sú voliteľné. Mierka zobrazenia nemení výpočty. |
+| F18–F19 | Lokálne časy zatmenia a kalendár mesačných fáz. | Mapa tieňa vyžaduje samostatný výpočet a kontrolu. Meteorické roje potrebujú katalóg. |
+| F20 | Pre zvolené miesto vyhľadať prelety ISS a zoradiť ich podľa najmenšej uhlovej vzdialenosti od stredu Mesiaca. | Pri možnom tranzite spresniť čas minima, porovnať s uhlovým polomerom disku a pred pozorovaním prepočítať z nových údajov. Blízky prelet nie je potvrdený tranzit. |
+| F21 | Používateľ určí polohu a výšku pozorovateľa aj cieľa, interval a uhlovú toleranciu. Nájsť časy zarovnania s Mesiacom a zobraziť odchýlku. | Neskôr pridať hľadanie v obmedzenom okruhu. Bez terénu nevieme overiť voľný výhľad ani dostupnosť miesta. |
+| F22, F25 | Jedna prerušiteľná sekvencia Zem → ISS. Ručný vstup okamžite vráti ovládanie kamery. | Medzi rôznymi scénami použiť riadený prechod. Nedostupný cieľ preskočiť. |
+| F24 | Prehrať záznam jednej oblasti s povoleným ukladaním. | Zobraziť medzery, rozsah a pôvod záznamu. Zvoliť retenciu podľa objemu a licencie. |
+| F26–F28 | Vyhľadanie načítaného objektu, meranie vzdialenosti a porovnanie v rovnakých jednotkách. | Neskôr rozšíriť vyhľadávanie o externé katalógy a miesta. |
+| F29 | Verziovaná URL pre modul, kameru, čas a voliteľný identifikátor. | Rozlíšiť „teraz“ a pevný čas. Presnú polohu pozorovateľa pridať iba na požiadanie. Pri chýbajúcej histórii obnoviť kameru s vysvetlením. |
+
+### Kandidáti na dáta
+
+Stav overený 16. 12. 2026. Pred integráciou každého zdroja zaznamenať pokrytie, kvóty, povolenia na zobrazenie, archiváciu a ďalšie šírenie, povinnú atribúciu a správanie pri výpadku.
+
+- **Orbity.** [CelesTrak GP](https://celestrak.org/NORAD/documentation/gp-data-formats.php) s explicitným `FORMAT=JSON`. Nové katalógové čísla už môžu presiahnuť kapacitu klasického TLE. [satellite.js](https://github.com/shashwatak/satellite-js/blob/develop/docs/docs/intro.md) podporuje OMM.
+- **Astronómia.** [Astronomy Engine](https://github.com/cosinekitty/astronomy/blob/master/source/js/README.md) pre výpočty v prehliadači vrátane miestnych zatmení. Výsledky porovnať s nezávislými referenciami.
+- **Lietadlá.** [adsb.lol](https://www.adsb.lol/docs/open-data/api) uvádza ODbL 1.0 a bez kľúča 500 požiadaviek denne na IP. Pri jednom dopyte každých 10 sekúnd ide približne o 83 minút za deň. Obnovovať len aktívnu oblasť a zdieľať odpovede cez backend. [OpenSky](https://opensky-network.org/about/terms-of-use) vyžaduje na prevádzkové používanie REST API písomnú licenciu.
+- **Lode.** Pre regionálny prototyp preveriť [Digitraffic vo Fínsku](https://www.digitraffic.fi/en/marine-traffic/). [AISStream](https://aisstream.io/account) aktuálne pozastavil nové registrácie a vydávanie kľúčov.
+- **Prostredie.** [NOAA OVATION](https://services.swpc.noaa.gov/json/ovation_aurora_latest.json) pre polárnu žiaru. Pre globálne polia preveriť [NOAA NOMADS](https://nomads.ncep.noaa.gov/) a prípravu malej mriežky mimo prehliadača.
+
 ## 5. Technologický stack
 
 | Technológia | Účel |
 |---|---|
-| React + TypeScript | Frontend a aplikačná logika |
-| Vite | Vývojový server a build |
-| CesiumJS | Primárny 3D engine pre Zem a geografické vizualizácie |
+| React + TypeScript + React Router | Rozhranie, trasy a načítavanie modulov na požiadanie |
+| Vite + pnpm workspaces | Vývojový server, build a jeden spoločný lockfile |
+| CesiumJS | Zdieľaný glóbus s vlastnými podkladmi bez povinnej služby Cesium ion |
 | Three.js | Voliteľný engine samostatných astronomických scén, iba ak je potrebný |
 | GLSL | Vlastné grafické efekty a shadery |
 | Tailwind CSS | Responzívne používateľské rozhranie |
-| Zustand | Spoločný stav aplikácie |
+| Zustand | Výber objektu, nastavenia a ovládanie času. Bez prepisovania všetkých polôh pri každom snímku |
 | Hono + Node.js | Backend, adaptér externých API, cache |
 | Satellite.js | Orbitálne výpočty (SGP4) |
 | Astronomy Engine | Astronomické výpočty |
 | SQLite | Lokálna história, až pri implementácii replay |
 | Docker Compose | Lokálny vývoj a prevádzka |
+| Zod | Overenie odpovedí externých zdrojov a parametrov zdieľanej scény |
+| Web Workers | Náročné výpočty dráh a hľadanie udalostí mimo hlavného vlákna, keď to vyžaduje meranie výkonu |
+| Vitest + Playwright | Referenčné výpočty, testy prevodov, navigácie a ovládania scény |
+| ESLint + Prettier | Statická kontrola a jednotné formátovanie kódu v celom repozitári |
 | Git + GitHub | Verziovanie a repozitár |
-| Cloudflare | Kandidát na neskoršie bezplatné nasadenie |
+| Cloudflare | Kandidát pre statický frontend a ľahké API. Zber histórie posúdiť osobitne podľa [limitov Workers](https://developers.cloudflare.com/workers/platform/limits/) |
 
-Technológie sú navrhovaným základom. Konkrétne verzie, dostupnosť dátových zdrojov, licencie a podmienky bezplatného hostingu je potrebné overiť pri implementácii. Backend navrhovať tak, aby bol čo najmenej závislý od Node.js špecifických rozhraní a lokálnej databázy; prípadná cloudová migrácia SQLite a zberu histórie bude samostatná úloha.
+Závislosti pridávať postupne podľa potrieb jednotlivých fáz. Pri implementácii overiť konkrétne verzie, dostupnosť zdrojov, licencie a podmienky bezplatného hostingu. Oddeliť aplikačnú logiku backendu od rozhraní špecifických pre Node.js a lokálnu databázu. Prípadnú migráciu SQLite a zberu histórie do cloudu riešiť samostatne.
 
 ## 6. Architektúra
 
 ```mermaid
 flowchart TD
-    A[PC / Mobile Browser] --> B[Main Menu and Navigation]
-    B --> C[Eight Feature Modules]
-    C --> D[Atlas Core]
-    D --> E[Backend API and Cache]
-    E --> F[External Data Providers]
-    E --> G[(History Storage - later)]
+    A[React a navigácia] --> B[Aktívny modul]
+    B --> C[Ovládanie scény a kamery]
+    C --> I[Spoločný glóbus pre Earth, Aviation, Maritime a Orbital]
+    C --> J[Sky]
+    C --> K[Solar System]
+    L[Moments a Director] --> C
+    B --> D[Čas a výpočty]
+    D --> C
+    B --> E[Klient API]
+    E --> F[Hono a zdieľaná cache]
+    F --> G[Externé zdroje]
+    F --> H[(Voliteľná história)]
 ```
 
 ### Atlas Core
+
+Nasledujúce zodpovednosti sa implementujú postupne ako funkcie alebo malé moduly. Samostatnú abstrakciu vytvoriť až pri konkrétnej potrebe.
 
 | Komponent | Zodpovednosť |
 |---|---|
 | Rendering Engine | Správa 3D scén, objektov, textúr, vrstiev a kvality vykresľovania. |
 | Camera Engine | Orbitálne a voľné ovládanie, sledovanie objektu, Reality Jump a Director. |
-| Time Engine | Jednotný simulačný čas a režimy LIVE, REPLAY a SIMULATION. |
+| Time Engine | Spoločný čas a ovládanie prehrávania. Pôvod údajov patrí jednotlivým vrstvám. |
 | Coordinate Engine | Transformácie geografických, orbitálnych a astronomických súradníc. |
 | Simulation Engine | Astronomické a orbitálne výpočty a predikcie. |
 | Data Manager | Normalizácia dát, načítavanie, cache, aktualizácie a stav zdrojov. |
 | Object Manager | Identifikácia, výber, filtrovanie a detail objektov. |
 | Scene State | Zdieľanie stavu modulov, kamery a času prostredníctvom URL. |
 
-### Navrhovaná štruktúra repozitára
+### Hranice aplikácie
+
+- **React** vlastní rozhranie a životný cyklus scény. Pri prepnutí medzi štyrmi modulmi nad Zemou sa vymenia vrstvy a panely, kamera a glóbus zostávajú. Po odchode zo scény uvoľniť zdroje a zastaviť odbery dát.
+- **CesiumJS** vlastní vykresľovanie a ovládanie kamery. Overiť [osvetlenie glóbusu](https://cesium.com/learn/cesiumjs/ref-doc/Globe.html) a [denné a nočné vrstvy](https://cesium.com/learn/cesiumjs/ref-doc/ImageryLayer.html) na vlastných podkladoch. Three.js pridať až po zistení konkrétneho obmedzenia v Sky alebo Solar System.
+- **Výpočty** musia fungovať aj bez WebGL. Na hraniciach funkcií uvádzať súradnicovú sústavu, jednotky a referenciu výšky. Napríklad polohu družice v TEME pri danom čase previesť do sústavy rotujúcej so Zemou pred vložením do glóbusu. Testovať aj prechod cez 180. poludník.
+- **Hono** spravuje tajné kľúče, kontrolu vstupov, normalizáciu, čas platnosti cache a spoločný limit požiadaviek na zdroj. Odlišovať okamih pozorovania, načítania a čas platnosti modelu. Pri chybe jednej služby majú ostatné vrstvy fungovať ďalej.
+
+### Štruktúra repozitára
+
+ATLAS používa jedno monorepo s pnpm workspaces. Strom ukazuje cieľové usporiadanie počas vývoja vrátane neskorších modulov.
 
 ```text
 atlas/
 ├── ATLAS_SPECIFICATION.md
 ├── README.md
+├── .gitattributes
+├── .gitignore
+├── docs/
+├── package.json
+├── pnpm-workspace.yaml
+├── pnpm-lock.yaml
 ├── compose.yaml
 ├── .env.example
-├── .gitignore
-├── frontend/
-│   ├── Dockerfile
-│   ├── package.json
-│   ├── public/
-│   │   ├── textures/
-│   │   └── models/
-│   └── src/
-│       ├── app/
-│       ├── core/
-│       ├── modules/
-│       │   ├── earth/
-│       │   ├── aviation/
-│       │   ├── maritime/
-│       │   ├── orbital/
-│       │   ├── sky/
-│       │   ├── solar-system/
-│       │   ├── moments/
-│       │   └── director/
-│       ├── components/
-│       ├── shaders/
-│       ├── stores/
-│       └── utils/
-├── backend/
-│   ├── Dockerfile
-│   ├── package.json
-│   └── src/
-│       ├── routes/
-│       ├── providers/
-│       ├── services/
-│       ├── cache/
-│       └── history/
-└── docs/
+├── apps/
+│   ├── web/
+│   │   ├── Dockerfile
+│   │   ├── package.json
+│   │   ├── vite.config.ts
+│   │   ├── public/
+│   │   │   ├── textures/
+│   │   │   ├── models/
+│   │   │   └── icons/
+│   │   └── src/
+│   │       ├── app/             # navigácia, menu, rozloženie
+│   │       ├── features/        # obrazovky a ovládanie modulov
+│   │       │   ├── earth/
+│   │       │   ├── aviation/
+│   │       │   ├── maritime/
+│   │       │   ├── orbital/
+│   │       │   ├── sky/
+│   │       │   ├── solar-system/
+│   │       │   ├── moments/
+│   │       │   └── director/
+│   │       ├── scenes/          # zdieľaná 3D scéna, kamera, vrstvy
+│   │       │   ├── globe/
+│   │       │   ├── sky/
+│   │       │   └── solar-system/
+│   │       ├── domain/          # čas, súradnice, astronómia, orbity
+│   │       │   ├── time/
+│   │       │   ├── coordinates/
+│   │       │   ├── astronomy/
+│   │       │   └── orbits/
+│   │       ├── api/             # klient vlastného API
+│   │       └── ui/              # opakovane použité prvky rozhrania
+│   └── api/
+│       ├── Dockerfile
+│       ├── package.json
+│       └── src/
+│           ├── routes/
+│           ├── providers/
+│           ├── cache/
+│           └── history/         # až pri povolenom zbere histórie
+└── packages/
+    └── contracts/               # spoločné schémy požiadaviek a odpovedí
 ```
 
-Štruktúra je návrh; nevytvárať prázdne implementácie všetkých modulov vopred. Moduly a závislosti pridávať postupne.
+Začať s `apps/web`. Pri prvom externom zdroji pridať `apps/api` a pri zdieľaní schém aj `packages/contracts`. Žiadne prázdne moduly. Testy, shadery a lokálny stav ukladať vedľa kódu, ktorý ich používa. Spoločné výpočty presunúť do samostatného balíka až vtedy, keď ich bude používať aj server. Veľké odvodené dátové súbory držať mimo Gitu, zaznamenať ich pôvod, licenciu a postup prípravy.
 
 ### Lokálny vývoj
 
@@ -238,7 +304,7 @@ Po vytvorení projektu bude cieľovým príkazom:
 docker compose up --build
 ```
 
-- Frontend: Vite, typicky port `5173`; backend: typicky port `3000`.
+- Frontend: Vite, typicky port `5173`; po pridaní backendu: typicky port `3000`.
 - PC: `http://localhost:5173`.
 - Mobil v rovnakej sieti: `http://<IP-PC>:5173`, pri správne nastavenom bindovaní portov a firewalle.
 - Frontend používa relatívne `/api` cez vývojový proxy, aby mobil nevolal svoj vlastný `localhost`.
@@ -262,107 +328,78 @@ docker compose up --build
 | Architektúra | Modulárna, testovateľná a dlhodobo rozšíriteľná. |
 | Náklady | Bez povinných platených služieb; bezplatný hosting až po lokálnom vývoji. |
 
-Grafiku vykresľuje zariadenie používateľa. Backend primárne poskytuje a spracúva dáta. Neaktívne moduly nemajú zbytočne načítavať veľké textúry, aktualizovať zdroje ani vykresľovať scény.
+Grafiku vykresľuje zariadenie používateľa. Backend poskytuje a spracúva dáta.
+
+- Pri pohybe objektov aktualizovať ich polohy priamo v 3D scéne. React a Zustand spravujú ovládanie a údaje zobrazené v paneloch.
+- Textúry načítavať podľa potreby a výkonu zariadenia. Pri deaktivácii vrstvy zastaviť jej odbery a uvoľniť zdroje, ktoré už nepoužíva žiadna iná vrstva.
+- Pri každom rozšírení scény skontrolovať plynulosť kamery a odozvu ovládania na PC aj mobile.
 
 ## 8. Vývojová roadmapa
 
-Fázy sú orientačný plán pre jedného vývojára. Každá fáza má skončiť spustiteľnou, otestovateľnou verziou. Časové odhady nie sú termínmi ani garanciou; celkový rozsah zodpovedá približne 6–12 mesiacom hobby vývoja, prípadne viac.
+Každá fáza má skončiť spustiteľnou verziou. Orientačné odhady pre jedného vývojára pri pravidelnom hobby vývoji sa počítajú od začiatku projektu. Po v0.3 ich spresniť podľa skutočného tempa, výkonu a dostupných zdrojov.
 
-### v0.1 — Foundation (1 týždeň)
+| Míľnik | Odhad od začiatku |
+|---|---|
+| Funkčný základ | 1–2 týždne |
+| Vizuálne prepracovaná Zem | 3–6 týždňov |
+| Zem a ISS | 1–2 mesiace |
+| Prvé demo | 2–4 mesiace |
+| Väčšina funkcií | 6–12 mesiacov |
+| Všetkých 29 funkcií | 12–24 mesiacov alebo viac |
 
-- [ ] Inicializácia repozitára a základnej štruktúry.
-- [ ] Docker Compose pre frontend a backend.
-- [ ] Hlavné menu s ôsmimi samostatnými modulmi.
-- [ ] Responzívny layout pre PC a mobil.
-- [ ] Základ navigácie a Atlas Core.
+### v0.1 — Foundation
 
-**Výstup:** spustiteľná aplikácia s menu, navigáciou a funkčným základom na PC aj mobile.
+- [x] Repozitár a úvodná dokumentácia.
+- [ ] Založiť pnpm workspace s `apps/web`, nastaviť ESLint, Prettier a Docker Compose.
+- [ ] Responzívne menu a navigácia. Sprístupniť Earth a ďalších sedem modulov označiť ako pripravované.
+- [ ] Základný glóbus s vlastným podkladom, otáčaním a zoomom. Bez požiadavky na externý token.
+- [ ] Overiť spustenie na PC a reálnom mobile, návrat do menu a opätovné otvorenie Zeme bez hromadenia scén.
 
-### v0.2 — Living Earth (2–3 týždne)
+### v0.2 — Living Earth
 
-- [ ] Realistický model Zeme (F01).
-- [ ] Atmosféra, oceány, textúry a kamera.
-- [ ] Dynamický deň a noc (F02).
-- [ ] Základný Time Engine (F23).
+- [ ] F01, F02, F23 a základ F29. Atmosféra, deň a noc, pauza, posun času a návrat na aktuálny čas.
+- [ ] Overiť na dvoch zariadeniach výkon pri pohybe kamery, čas načítania a správanie po znížení kvality.
+- [ ] Otvorenie odkazu obnoví rovnaký okamih a pohľad na Zem.
 
-**Výstup:** kvalitný interaktívny glóbus so synchronizovaným osvetlením a ovládaním času.
+### v0.3 — Earth → ISS
 
-### v0.3 — Aviation & Maritime (2–4 týždne)
+- [ ] Hono, cache a GP dáta. F08–F09 pre ISS, jej stopa a čas platnosti výpočtu.
+- [ ] Prechod Earth → Orbital bez opätovného načítania glóbusu. Používateľ môže kedykoľvek prerušiť presun kamery F25.
+- [ ] Porovnať polohu s referenciou pri rovnakých vstupoch, otestovať neaktuálne dáta a zlyhanie siete.
 
-- [ ] Overenie bezplatných dátových zdrojov a licencií.
-- [ ] Živé sledovanie lietadiel (F05).
-- [ ] Detail lietadiel (F06).
-- [ ] Sledovanie lodí (F07).
-- [ ] Interpolácia, filtre, trajektórie a externé sledovanie objektu.
+### v0.4 — Prvý Atlas Moment
 
-**Výstup:** dva samostatné dopravné moduly s dostupnými živými dátami.
+- [ ] Základy F13, F15, F19–F21. Vybrať miesto, nájsť prelet ISS, ukázať polohu Mesiaca a prehrať udalosť.
+- [ ] Overiť čas zarovnania Mesiaca a pevného cieľa na jednom známom prípade.
+- [ ] Základ F22 a rozšírenie F29. Jednu udalosť možno zdieľať a spustiť ako krátku sekvenciu s možnosťou zastavenia.
 
-### v0.4 — Orbital Explorer (2–3 týždne)
+**Prvé demo je hotové**, keď používateľ prejde zo Zeme k ISS, vyberie miesto, nájde prelet a prehrá ho zo zdieľaného odkazu. Pri aktualizovanej dráhe upozorniť, že sa predikcia mohla zmeniť.
 
-- [ ] Sledovanie ISS a satelitov (F08).
-- [ ] Orbitálne výpočty, dráhy a ground tracks (F09).
-- [ ] Vesmírny odpad (F10).
-- [ ] Vesmírne misie (F11).
+### v0.5 — Orbital, Sky a Solar System
 
-**Výstup:** orbitálny modul s vypočítanými polohami a trajektóriami.
+- [ ] Rozšíriť F08–F09 o katalógy a filtre, doplniť F10–F11.
+- [ ] Dokončiť F12–F17 pre astronomické objekty. Overiť výkon, mierky, polohu pozorovateľa a ručné ovládanie.
 
-### v0.5 — Sky & Solar System (3–5 týždňov)
+### v0.6 — Aviation a Maritime
 
-- [ ] Hviezdy a súhvezdia (F12).
-- [ ] Sky Mode (F13).
-- [ ] Above Me (F14).
-- [ ] Mesiac a fázy (F15).
-- [ ] Pozície planét a prieskum slnečnej sústavy (F16, F17).
+- [ ] F05–F07 a dopravná časť F14. Pre každý zdroj samostatne overiť povolenia, pokrytie, denný rozpočet dopytov a výpadky.
+- [ ] Ak je archivácia povolená, začať obmedzený zber pre F24. Pri chýbajúcom zdroji pokračovať nezávislými funkciami.
 
-**Výstup:** lokálne planetárium a samostatný prieskumník slnečnej sústavy.
+### v0.7 — Living Environment
 
-### v0.6 — Living Environment (2–3 týždne)
+- [ ] F04 a potom F03. Otestovať čas platnosti predpovede, prenos dát a výkon animovaného vetra na mobile.
 
-- [ ] Globálne počasie: vietor, teplota, zrážky a búrky (F03).
-- [ ] Animované meteorologické vrstvy.
-- [ ] Vizualizácia a predpoveď polárnej žiary (F04).
+### v0.8 — Moments a Director
 
-**Výstup:** modul Earth rozšírený o dynamické environmentálne vrstvy.
+- [ ] Dokončiť F18–F22 a F25. Overiť výpočty zatmení, vyhľadávanie tranzitov a zarovnaní v okolí, prechody medzi scénami a prerušenie sekvencií.
 
-### v0.7 — Atlas Moments (3–5 týždňov)
+### v0.9 — Spoločné nástroje
 
-- [ ] Simulácia zatmení (F18).
-- [ ] Astronomický kalendár (F19).
-- [ ] Vyhľadávanie výnimočných udalostí (F20).
-- [ ] Reverse Photography (F21).
-- [ ] Overenie výpočtov proti referenčným astronomickým údajom.
+- [ ] F24 a F26–F29. Otestovať medzery v histórii, vyhľadávanie, jednotky, mierku a neplatné odkazy.
 
-**Výstup:** plánovač udalostí a pozorovania v skutočnom svete.
+### v1.0 — Vydanie
 
-### v0.8 — Experience Engine (2–4 týždne)
-
-- [ ] Reality Jump (F25).
-- [ ] Filmový kamerový systém.
-- [ ] Atlas Director a automatické sekvencie (F22).
-- [ ] Plynulé prechody kompatibilných scén.
-
-**Výstup:** ikonický filmový zážitok Atlasu.
-
-### v0.9 — Advanced Tools (2–3 týždne)
-
-- [ ] Historický replay a perzistentné ukladanie (F24).
-- [ ] Globálne vyhľadávanie (F26).
-- [ ] Meracie nástroje (F27).
-- [ ] Porovnávanie objektov (F28).
-- [ ] Zdieľanie scén prostredníctvom URL (F29).
-
-**Výstup:** kompletná sada spoločných nástrojov. Podľa dostupnosti a licencie dát možno jednoduchý zber histórie spustiť už pri vývoji dopravných modulov, aby replay mal neskôr reálne dáta.
-
-### v1.0 — Polish & Release (2–4 týždne)
-
-- [ ] Optimalizácia výkonu a adaptívnej grafickej kvality.
-- [ ] Testovanie PC, mobilu a dotykového ovládania.
-- [ ] Testovanie výpadkov, limitov a neaktuálnych dát.
-- [ ] Kontrola licencií a atribúcií textúr, katalógov a dát.
-- [ ] Dokumentácia a prezentačné demo.
-- [ ] Overenie a konfigurácia bezplatného cloudového nasadenia.
-
-**Výstup:** verejne prezentovateľná aplikácia, pokiaľ je možné zabezpečiť prevádzku v rámci bezplatných limitov.
+- [ ] Prejsť kritériá § 11 vrátane overenia licencií, výkonu a nákladov na nasadenie. Nevyriešené závislosti výslovne pomenovať a dohodnúť každú zmenu rozsahu.
 
 ## 9. Obmedzenia a riziká
 
@@ -415,10 +452,10 @@ Nasledujúce funkcionality používateľ výslovne nevybral:
 
 ## 12. Priorita prvého kroku
 
-Začať iba fázou **v0.1 — Foundation**. Následne vytvoriť kvalitný 3D model Zeme vo fáze v0.2. Neimplementovať naraz všetkých 29 funkcionalít.
+Začať iba fázou **v0.1 — Foundation**. Už v nej otestovať základný glóbus. Vo v0.2 doladiť jeho vizuálnu kvalitu. Neimplementovať naraz všetkých 29 funkcionalít.
 
 Najdôležitejšie odlišovacie funkcionality výsledného produktu sú **Atlas Moments (F20), Reverse Photography (F21), Atlas Director (F22) a Reality Jump (F25)**. Ich kvalita je dôležitejšia než pridávanie ďalších nesúvisiacich vrstiev.
 
 ---
 
-*ATLAS — Project Specification v1.0*
+*ATLAS — Project Specification v1.1*
