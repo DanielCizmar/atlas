@@ -36,6 +36,7 @@ export async function createGlobe(
   const widget = new CesiumWidget(container, {
     baseLayer: false,
     scene3DOnly: true,
+    useDefaultRenderLoop: false,
     requestRenderMode: true,
     maximumRenderTimeChange: Infinity,
     showRenderLoopErrors: false,
@@ -48,10 +49,6 @@ export async function createGlobe(
   scene.renderError.addEventListener((_scene, error) => {
     console.error(error)
     onError()
-  })
-  const reveal = scene.postRender.addEventListener(() => {
-    container.classList.add('rendered')
-    reveal()
   })
   scene.backgroundColor = Color.TRANSPARENT
   scene.globe.showGroundAtmosphere = false
@@ -69,6 +66,14 @@ export async function createGlobe(
   let preview: boolean | undefined
   let cover = 0
   let stopAnimation: (() => void) | undefined
+
+  // Initial frames can be transparent while Cesium builds the visible tiles.
+  // Reveal the surface and its CSS halo together, once the mesh has settled.
+  const reveal = scene.postRender.addEventListener(() => {
+    if (!scene.globe.tilesLoaded) return
+    container.classList.add('rendered')
+    reveal()
+  })
 
   // Invert the sphere's apparent radius for a 60-degree perspective camera.
   const radius = Ellipsoid.WGS84.maximumRadius
@@ -149,6 +154,7 @@ export async function createGlobe(
     () => {
       stopAnimation?.()
       observer.disconnect()
+      container.classList.remove('rendered')
       widget.destroy()
       if (!surface.isDestroyed()) surface.destroy()
     },
@@ -174,6 +180,7 @@ export async function createGlobe(
       const animate = preview !== undefined
       preview = next
       compose(animate)
+      if (!animate) widget.useDefaultRenderLoop = true
     },
   }
 }

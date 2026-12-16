@@ -1,5 +1,40 @@
 import { test, expect } from '@playwright/test'
 
+test('reveals the menu globe with its surface already drawn', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Sample the frame when the fade starts, before the WebGL buffer is cleared.
+    const observer = new MutationObserver(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('.surface.rendered canvas')
+      if (!canvas) return
+      observer.disconnect()
+      const pixel = document.createElement('canvas').getContext('2d')!
+      pixel.drawImage(
+        canvas,
+        Math.floor(canvas.width / 2),
+        Math.floor(canvas.height / 2),
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+      )
+      canvas.dataset.firstAlpha = String(pixel.getImageData(0, 0, 1, 1).data[3])
+      canvas.dataset.firstPose = canvas.closest<HTMLElement>('.surface')!.style.transform
+    })
+    observer.observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] })
+  })
+  await page.goto('/')
+  const canvas = page.locator('.surface.rendered canvas')
+  await expect(canvas).toHaveAttribute('data-first-alpha', '255')
+  const pose = await canvas.getAttribute('data-first-pose')
+  expect(pose).toBeTruthy()
+  await expect(page.locator('.surface')).toHaveCSS('opacity', '1')
+  expect(await page.locator('.surface').evaluate((el) => (el as HTMLElement).style.transform)).toBe(
+    pose,
+  )
+})
+
 test('opens Earth, reuses the canvas and loads its assets locally', async ({ page, baseURL }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
