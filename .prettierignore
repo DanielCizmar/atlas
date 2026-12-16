@@ -1,5 +1,4 @@
 pnpm-lock.yaml
-ATLAS_SPECIFICATION.md
 **/dist/
 **/coverage/
 **/test-results/

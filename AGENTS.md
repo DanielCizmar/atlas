@@ -7,7 +7,8 @@
 
 ## Development
 
-- Read [the specification](ATLAS_SPECIFICATION.md) and [architecture notes](docs/architecture.md) before changing scope. Work on one milestone at a time.
+- Start with [PLAN.md](PLAN.md). Read the current milestone, shared rules and the relevant feature entry. Follow [architecture notes](docs/architecture.md) and treat [API names](docs/api.md) as proposals.
+- Work on one milestone at a time. Update the relevant checklist only after verification. Record unresolved blockers without silently changing scope.
 - Use Node.js 24 and the pnpm version pinned in `package.json`. Keep one lockfile. Add dependencies to the workspace that uses them.
 - Keep UI in React, camera and rendering in `scenes/`, and testable calculations in `domain/`. Reuse the globe when switching Earth-based modules.
 - Use UTC and explicit units. Label measured, recorded and calculated values separately. Never expose provider secrets in browser code.

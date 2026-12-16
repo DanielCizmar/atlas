@@ -33,7 +33,7 @@ flowchart LR
 
 The globe fades in after the camera is positioned and Cesium finishes drawing the visible tiles. Larger displays load two optional WebP textures before that first reveal. Both cover 33.75° W to 56.25° E, from the equator to 78.75° N. The shader blends their edges into the global maps and fades back to global imagery on entry to Earth.
 
-To reproduce the crops from the [credited originals](../README.md#credits), use pixel coordinates measured from the top left.
+To reproduce the crops from the [credited originals](#credits), use pixel coordinates measured from the top left.
 
 | Asset              | Source and preparation                                                                                                                                                                          |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,4 +48,20 @@ Introduce the UTC simulation clock in `domain/time` for v0.2. Keep time selectio
 
 For v0.3, add `apps/api` for Hono routes, provider keys and cached orbital elements. Put shared request and response schemas in `packages/contracts` once both clients need them. Orbital, Aviation and Maritime will attach layers to the same globe.
 
-See the [full roadmap](../ATLAS_SPECIFICATION.md) for all eight modules.
+Use relative `/api/v1` requests through Vite's development proxy to the future Node.js service on port 3000. Validate [proposed contracts](api.md) with Zod. Keep provider adapters, cache and routes separate. Keep secrets in server-side configuration, exclude `.env` from Git and document required variables in `.env.example` when needed.
+
+Use Zustand for shared UI state when necessary. Keep frame updates in the scene. Add Three.js only for a demonstrated limitation in Sky or Solar System. Move expensive calculations into Web Workers after profiling. Add SQLite on a persistent Docker volume only when authorized history collection begins. Keep large derived datasets outside Git and document how to rebuild them.
+
+Assess [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) before selecting hosting for the static site and light API. Persistent collection and storage need their own feasibility check. See the [milestones](../PLAN.md#milestones).
+
+## Development
+
+Use [Docker Compose or pnpm](../README.md#run-locally). Stop Compose with `docker compose down` before using port 5173 for local Vite. For a phone on the same network, open `http://<computer-ip>:5173` if network settings allow it. Some sensors require a secure context.
+
+From the repository root, run `pnpm test` for Vitest or `pnpm check` for formatting, lint, types, unit tests and the production build in `apps/web/dist`. Install Chromium once with `pnpm --filter @atlas/web exec playwright install chromium`. Run `pnpm test:e2e` after rebuilding to exercise the latest output.
+
+## Credits
+
+Earth imagery comes from [NASA's Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/) by Reto Stöckli and Robert Simmon, NASA Goddard Space Flight Center, with the MODIS teams and USGS. The [3,840 × 1,920 map](https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg) is served locally. [CesiumJS](https://github.com/CesiumGS/cesium) renders the globe.
+
+Solar System Scope created the [cloud map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_clouds.jpg) and [night map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_nightmap.jpg), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ATLAS adjusts color, contrast and lighting in the globe shader. The menu combines the global maps with [regional crops](#menu-textures) from the original NASA and Solar System Scope files. The cloud and city light crops are converted to grayscale and packed together.
