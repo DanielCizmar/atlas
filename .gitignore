@@ -1,0 +1,26 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Node.js, Vite and TypeScript
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+*.log
+
+# Local SQLite databases
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
