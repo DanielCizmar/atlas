@@ -350,10 +350,11 @@ Každá fáza má skončiť spustiteľnou verziou. Orientačné odhady pre jedn�
 ### v0.1 — Foundation
 
 - [x] Repozitár a úvodná dokumentácia.
-- [ ] Založiť pnpm workspace s `apps/web`, nastaviť ESLint, Prettier a Docker Compose.
-- [ ] Responzívne menu a navigácia. Sprístupniť Earth a ďalších sedem modulov označiť ako pripravované.
-- [ ] Základný glóbus s vlastným podkladom, otáčaním a zoomom. Bez požiadavky na externý token.
-- [ ] Overiť spustenie na PC a reálnom mobile, návrat do menu a opätovné otvorenie Zeme bez hromadenia scén.
+- [x] Založiť pnpm workspace s `apps/web`, nastaviť ESLint, Prettier a Docker Compose.
+- [x] Responzívne menu a navigácia. Sprístupniť Earth a ďalších sedem modulov označiť ako pripravované.
+- [x] Základný glóbus s vlastným podkladom, otáčaním a zoomom. Bez požiadavky na externý token.
+- [x] Overiť spustenie na PC, návrat do menu a zdieľanie jedného glóbusu medzi obrazovkami.
+- [ ] Na fyzickom mobile overiť dotykové ovládanie a opakované otváranie Zeme.
 
 ### v0.2 — Living Earth
 

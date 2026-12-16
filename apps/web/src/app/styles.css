@@ -1,0 +1,249 @@
+@import 'tailwindcss';
+
+:root {
+  font-family: 'Manrope Variable', sans-serif;
+  color: #f4f8ff;
+  --mint: #90f4d0;
+  --pad: clamp(24px, 6vw, 112px);
+  color-scheme: dark;
+}
+main {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #000;
+}
+.home {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 112px var(--pad) 90px;
+}
+.viewer {
+  height: 100dvh;
+}
+.globe {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: black;
+}
+.globe [role='alert'] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  max-width: 260px;
+}
+.preview {
+  left: 40%;
+  right: -7%;
+  pointer-events: none;
+}
+.home:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #060c16 4%, #060c16fa 23%, #060c16ba 38%, transparent 60%),
+    linear-gradient(0deg, #0208129e, transparent 25%, transparent 80%, #02081273);
+  z-index: -1;
+}
+header,
+footer {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+}
+header {
+  top: clamp(20px, 4.6vh, 52px);
+}
+.brand {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+}
+.micro {
+  font:
+    500 11px/1.6 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #a6b6c8;
+}
+footer {
+  bottom: max(34px, 4vh);
+}
+header a:hover,
+footer a:hover,
+.back:hover {
+  color: var(--mint);
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 5px;
+}
+.menu {
+  width: min(380px, 36vw);
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--mint);
+  letter-spacing: 0.22em;
+}
+.eyebrow:before {
+  content: '';
+  display: block;
+  width: 34px;
+  height: 1px;
+  background: var(--mint);
+}
+.menu h1 {
+  font-size: clamp(60px, 7vw, 114px);
+  letter-spacing: -0.075em;
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 10px 0 32px;
+}
+.menu h1 span {
+  color: var(--mint);
+}
+.earth-link {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border: 1px solid #90f4d09e;
+  background: linear-gradient(105deg, #90f4d036, #90f4d009);
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--mint);
+  padding: 19px 22px;
+  border-radius: 14px;
+}
+.earth-link:hover {
+  background: #90f4d044;
+}
+.planned {
+  margin: 34px 0 10px;
+  color: #90a0b7;
+}
+.menu li {
+  padding: 13px 0;
+  border-top: 1px solid #b5cbe024;
+  font-size: 15px;
+  color: #b9c9dc;
+  font-weight: 500;
+}
+.menu li svg {
+  color: #8aa2bc;
+}
+.controls,
+.readout,
+.back {
+  position: absolute;
+}
+.back {
+  left: var(--pad);
+  top: calc(5vh + 58px);
+  font-size: 14px;
+}
+.controls {
+  top: 50%;
+  right: var(--pad);
+  transform: translateY(-50%);
+}
+.controls button {
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #ffffff3b;
+  background: #08121fe0;
+  border-radius: 50%;
+}
+.controls button:hover {
+  color: var(--mint);
+  border-color: currentColor;
+}
+.readout {
+  left: var(--pad);
+  bottom: 12vh;
+  text-shadow: 0 2px 6px black;
+}
+.readout h1 {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.viewer header,
+.viewer footer,
+.back {
+  filter: drop-shadow(0 1px 3px #000);
+}
+.viewer .micro {
+  color: #e1edf9;
+}
+@media (max-width: 760px) {
+  .home {
+    padding: clamp(210px, 37svh, 400px) var(--pad) 84px;
+  }
+  .preview {
+    inset: 0 -20% auto 0;
+    height: clamp(300px, 52svh, 540px);
+  }
+  .home:before {
+    background: linear-gradient(
+      0deg,
+      #060c16 0%,
+      #060c16 calc(100% - clamp(290px, 49svh, 500px)),
+      transparent calc(100% - 23svh),
+      #02081285
+    );
+  }
+  .menu {
+    width: 100%;
+  }
+  .menu h1 {
+    font-size: 56px;
+    margin: 6px 0 18px;
+  }
+  .earth-link {
+    padding: 14px 18px;
+  }
+  .planned {
+    margin-top: 20px;
+  }
+  .menu li {
+    padding: 10px 0;
+    font-size: 14px;
+  }
+  .micro {
+    font-size: 10px;
+    letter-spacing: 0.09em;
+  }
+  footer {
+    bottom: 32px;
+    align-items: end;
+  }
+  footer a {
+    text-align: right;
+  }
+  .controls {
+    right: 12px;
+  }
+  .readout {
+    bottom: 100px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .brand img {
+    width: 32px;
+  }
+}

@@ -9,6 +9,9 @@ dist/
 .vite/
 *.tsbuildinfo
 coverage/
+playwright-report/
+test-results/
+.pnpm-store/
 *.log
 
 # Local SQLite databases
