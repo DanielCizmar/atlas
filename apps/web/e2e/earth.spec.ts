@@ -1,7 +1,12 @@
 import { test, expect } from '@playwright/test'
 
-test('reveals the menu globe with its surface already drawn', async ({ page }) => {
+test('reveals the menu globe with its surface already drawn', async ({ page, isMobile }) => {
+  const detailRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/textures/cover-')) detailRequests.push(request.url())
+  })
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
     // Sample the frame when the fade starts, before the WebGL buffer is cleared.
     const observer = new MutationObserver(() => {
       const canvas = document.querySelector<HTMLCanvasElement>('.surface.rendered canvas')
@@ -27,12 +32,29 @@ test('reveals the menu globe with its surface already drawn', async ({ page }) =
   await page.goto('/')
   const canvas = page.locator('.surface.rendered canvas')
   await expect(canvas).toHaveAttribute('data-first-alpha', '255')
+  expect(detailRequests).toHaveLength(isMobile ? 0 : 2)
+  const width = await canvas.evaluate((el) => (el as HTMLCanvasElement).width)
+  if (!isMobile) expect(width).toBeGreaterThan(page.viewportSize()!.width)
   const pose = await canvas.getAttribute('data-first-pose')
   expect(pose).toBeTruthy()
   await expect(page.locator('.surface')).toHaveCSS('opacity', '1')
   expect(await page.locator('.surface').evaluate((el) => (el as HTMLElement).style.transform)).toBe(
     pose,
   )
+})
+
+test('keeps the globe usable without the regional maps', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 844, height: 390 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 8 }))
+  let failed = false
+  await page.route('**/textures/cover-*.webp', (route) => {
+    failed = true
+    return route.abort()
+  })
+  await page.goto('/')
+  await expect(page.locator('.surface.rendered canvas')).toBeVisible()
+  expect(failed).toBe(true)
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('opens Earth, reuses the canvas and loads its assets locally', async ({ page, baseURL }) => {

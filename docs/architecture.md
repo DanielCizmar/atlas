@@ -29,6 +29,19 @@ flowchart LR
 - **Local assets.** Vite serves the same Cesium asset paths in development and production. The [globe material](../apps/web/src/scenes/globe/earth.glsl) combines three equirectangular maps. The menu uses a fixed light direction independent of the UTC clock. Image detail is limited at high zoom. A static host must route direct requests for `/earth` to `index.html`.
 - **Failure handling.** The menu loads independently of Cesium. If imagery or WebGL initialization fails, the user can still navigate back from Earth.
 
+## Menu textures
+
+The globe fades in after the camera is positioned and Cesium finishes drawing the visible tiles. Larger displays load two optional WebP textures before that first reveal. Both cover 33.75° W to 56.25° E, from the equator to 78.75° N. The shader blends their edges into the global maps and fades back to global imagery on entry to Earth.
+
+To reproduce the crops from the [credited originals](../README.md#credits), use pixel coordinates measured from the top left.
+
+| Asset              | Source and preparation                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cover-land.webp`  | Crop the 21,600 × 10,800 NASA map at (8775, 675) to 5400 × 4725. Resize to 3600 × 3150.                                                                                                         |
+| `cover-masks.webp` | Crop each 8192 × 4096 map at (3328, 256) to 2048 × 1792. Stack the city mask over the cloud map's red channel. Use the same normalized city mask as the shader, `max(0, R - 0.68 * B - 0.025)`. |
+
+Both use WebP quality 92. Small screens, browsers reporting at most 4 GB of device memory and failed detail requests use the global textures alone. Rendering accounts for display density with a ceiling of 2× and a pixel budget for supersampling.
+
 ## Extension points
 
 Introduce the UTC simulation clock in `domain/time` for v0.2. Keep time selection independent from data provenance. A position calculated for the current time still belongs to the simulation layer.

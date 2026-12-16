@@ -13,7 +13,7 @@ import source from './earth.glsl?raw'
 
 async function loadMap(file: string) {
   const image = new Image()
-  image.src = '/textures/' + file + '.jpg'
+  image.src = '/textures/' + file
   await image.decode()
   return image
 }
@@ -24,9 +24,18 @@ export async function createGlobe(
   onPosition: (position: string) => void,
   onError: () => void,
 ) {
-  const [dayMap, nightMap, cloudMap] = await Promise.all(
-    ['earth', 'earth-night', 'clouds'].map(loadMap),
-  )
+  const mobile = window.matchMedia('(max-width: 760px)')
+  // Avoid allocating two extra GPU textures on small or memory-limited devices.
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  const highDetail = !mobile.matches && (memory === undefined || memory > 4)
+  const [dayMap, nightMap, cloudMap, detail] = await Promise.all([
+    loadMap('earth.jpg'),
+    loadMap('earth-night.jpg'),
+    loadMap('clouds.jpg'),
+    highDetail
+      ? Promise.all([loadMap('cover-land.webp'), loadMap('cover-masks.webp')]).catch(() => null)
+      : null,
+  ])
   if (signal.aborted) return
   // Local imagery, no ion services.
   CreditDisplay.cesiumCredit = new Credit(
@@ -53,7 +62,19 @@ export async function createGlobe(
   scene.backgroundColor = Color.TRANSPARENT
   scene.globe.showGroundAtmosphere = false
   const surface = new Material({
-    fabric: { type: 'AtlasEarth', uniforms: { dayMap, nightMap, cloudMap, cover: 1 }, source },
+    fabric: {
+      type: 'AtlasEarth',
+      uniforms: {
+        dayMap,
+        nightMap,
+        cloudMap,
+        cover: 1,
+        detailLand: detail?.[0] ?? Material.DefaultImageId,
+        detailMasks: detail?.[1] ?? Material.DefaultImageId,
+        hasDetail: Boolean(detail),
+      },
+      source,
+    },
   })
   scene.globe.material = surface
   const controls = scene.screenSpaceCameraController
@@ -62,7 +83,6 @@ export async function createGlobe(
   controls.enableTilt = false
   controls.enableLook = false
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const mobile = window.matchMedia('(max-width: 760px)')
   let preview: boolean | undefined
   let cover = 0
   let stopAnimation: (() => void) | undefined
@@ -86,7 +106,10 @@ export async function createGlobe(
     const { clientWidth: w, clientHeight: h } = container
     const x = mobile.matches ? 0 : w * 0.52 - previewRadius - w / 2
     const y = mobile.matches ? Math.min(h * 0.285, w * 0.68) - previewRadius - h / 2 : 0
-    container.style.transform = `translate3d(${x * cover}px,${y * cover}px,0)`
+    // Fractional CSS translations blur fine detail on the stationary globe.
+    const align = (v: number) =>
+      cover === 1 ? Math.round(v * window.devicePixelRatio) / window.devicePixelRatio : v * cover
+    container.style.transform = `translate3d(${align(x)}px,${align(y)}px,0)`
     container.style.setProperty('--limb', pixels + 'px')
     container.style.setProperty('--cover', String(cover))
     surface.uniforms.cover = cover
@@ -144,8 +167,19 @@ export async function createGlobe(
     draw()
   }
   camera.moveEnd.addEventListener(report)
-  const observer = new ResizeObserver(() => {
+  function resize() {
+    const pixels = container.clientWidth * container.clientHeight
+    const budget = mobile.matches ? 2_000_000 : 4_200_000
+    const scale = Math.max(detail ? 4 / 3 : 1, window.devicePixelRatio)
+    widget.resolutionScale = Math.max(
+      1,
+      Math.min(scale, 2, Math.sqrt(budget / Math.max(1, pixels))),
+    )
     widget.resize()
+  }
+  resize()
+  const observer = new ResizeObserver(() => {
+    resize()
     if (preview || stopAnimation) compose(false)
   })
   observer.observe(container)
