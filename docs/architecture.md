@@ -8,7 +8,7 @@ flowchart LR
   Earth["Earth /earth"] --> App
   App --> View["GlobeView"]
   View --> Scene["CesiumWidget"]
-  Texture["Local NASA imagery"] --> Scene
+  Texture["Local day, night and cloud maps"] --> Scene
   Scene -->|Camera stops| Format["WGS84 formatting"]
   Format --> Readout["Coordinate readout"]
 ```
@@ -24,9 +24,9 @@ flowchart LR
 
 ## Rendering decisions
 
-- **One canvas.** The menu uses a fixed camera and illustrative lighting. Entering Earth enables interaction and resets the camera. The scene adapter owns the widget and cleans up its resize observer when unmounted.
+- **One canvas.** Selecting Earth moves the camera from the menu composition to the explorer. The camera, canvas position and lighting share one easing curve in Cesium's `preUpdate` event. Returning to the menu starts from the current view, even mid-transition. Reduced motion skips the transition. The scene adapter removes its animation listener and resize observer when unmounted.
 - **Render on demand.** Cesium redraws on scene changes. The UI receives WGS84 latitude and longitude in degrees when the camera stops. Heights passed to Cesium are in metres.
-- **Local assets.** Vite serves the same Cesium asset paths in development and production. The single global texture keeps setup simple and limits detail at high zoom. A static host must route direct requests for `/earth` to `index.html`.
+- **Local assets.** Vite serves the same Cesium asset paths in development and production. The [globe material](../apps/web/src/scenes/globe/earth.glsl) combines three equirectangular maps. The menu uses a fixed light direction independent of the UTC clock. Image detail is limited at high zoom. A static host must route direct requests for `/earth` to `index.html`.
 - **Failure handling.** The menu loads independently of Cesium. If imagery or WebGL initialization fails, the user can still navigate back from Earth.
 
 ## Extension points

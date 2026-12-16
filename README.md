@@ -10,9 +10,9 @@
 
 ## Try the Earth viewer
 
-Open **Earth**, drag to rotate, then scroll or pinch to zoom. The coordinates show the camera's position over Earth. **Reset view** returns to the starting point.
+Select **Earth** to pull back from the globe and enter the viewer. Drag to rotate, then scroll or pinch to zoom. The coordinates show the camera's position over Earth. **Reset view** returns to the starting point. Select **Modules** to return to the menu.
 
-The current build uses a static NASA Blue Marble texture and local CesiumJS assets. It runs without a provider account or API key. The other seven modules are on the roadmap.
+The UTC clock shows the current time. Clouds, city lights and the angle of sunlight are illustrative. All imagery and CesiumJS assets load locally without an API key. The other seven modules are on the roadmap.
 
 ## Quick start
 
@@ -54,3 +54,5 @@ For browser tests, run `pnpm --filter @atlas/web exec playwright install chromiu
 ## Credits
 
 Earth imagery comes from [NASA's Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/) by Reto Stöckli and Robert Simmon, NASA Goddard Space Flight Center, with the MODIS teams and USGS. The [3,840 × 1,920 map](https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg) is served locally. [CesiumJS](https://github.com/CesiumGS/cesium) renders the globe.
+
+Solar System Scope created the [cloud map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_clouds.jpg) and [night map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_nightmap.jpg), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ATLAS uses 3,840 × 1,920 versions from Wikimedia Commons and adjusts color, contrast and lighting in the globe shader.

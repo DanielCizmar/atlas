@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
-import { ArrowUpRight } from 'lucide-react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { GlobeView } from '../scenes/globe/GlobeView'
 import type { Globe } from '../scenes/globe/createGlobe'
 import { EarthControls } from '../features/earth/EarthControls'
 import { Menu } from './Menu'
+import { Header } from './Header'
 
 export function App() {
   const { pathname } = useLocation()
@@ -17,26 +17,18 @@ export function App() {
   }, [globe, preview])
   return (
     <main className={preview ? 'home' : 'viewer'}>
+      <div className="stars" aria-hidden="true" />
       <GlobeView preview={preview} onReady={setGlobe} onPosition={setPosition} />
-      <header className="flex items-center justify-between">
-        <Link to="/" className="brand flex items-center gap-3">
-          <img src="/atlas.svg" alt="" width="40" height="40" />
-          ATLAS
-        </Link>
-        <a className="micro flex items-center gap-2" href="https://github.com/DanielCizmar/atlas">
-          GitHub <ArrowUpRight size={16} />
-        </a>
-      </header>
+      <Header />
+      <Menu visible={preview} />
       <Routes>
-        <Route path="/" element={<Menu />} />
+        <Route path="/" element={null} />
         <Route path="/earth" element={<EarthControls globe={globe} position={position} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <footer className="micro flex justify-between gap-4">
-        <span>{preview ? '01 / 08 modules' : 'Drag to rotate · Scroll or pinch to zoom'}</span>
-        <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
-          NASA Blue Marble · Static
-        </a>
+      <footer>
+        <div id="credits" />
+        {!preview && <span>Drag to rotate · Scroll or pinch to zoom</span>}
       </footer>
     </main>
   )

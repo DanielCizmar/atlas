@@ -20,6 +20,7 @@ test('opens Earth, reuses the canvas and loads its assets locally', async ({ pag
   await expect(page.getByRole('navigation')).toBeVisible()
   const canvas = page.locator('canvas')
   await expect(canvas).toBeVisible()
+  await expect(page.locator('.surface.rendered')).toBeVisible()
   await canvas.evaluate((el) => el.setAttribute('data-original', 'yes'))
   await page.getByRole('link', { name: 'Earth' }).click()
   await expect(page).toHaveURL(/\/earth$/)
@@ -37,9 +38,32 @@ test('opens Earth, reuses the canvas and loads its assets locally', async ({ pag
   await page.getByRole('button', { name: 'Reset view' }).click()
   await expect(origin).toBeVisible()
   await page.getByRole('link', { name: 'Modules' }).click()
+  await expect(page.locator('.surface')).toHaveCSS('--cover', '1')
   await expect(canvas).toHaveAttribute('data-original', 'yes')
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+test('allows an in-flight return and respects reduced motion', async ({ page }) => {
+  await page.goto('/')
+  const surface = page.locator('.surface.rendered')
+  await expect(surface).toHaveCSS('--cover', '1')
+  await page.getByRole('link', { name: 'Earth' }).click()
+  await expect(surface).not.toHaveCSS('--cover', '1')
+  await page.goBack()
+  await expect(surface).toHaveCSS('--cover', '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('link', { name: 'Earth' }).click()
+  await expect(surface).toHaveCSS('--cover', '0', { timeout: 1000 })
+  await expect(page.getByRole('button', { name: 'Reset view' })).toBeEnabled()
+})
+
+test('supports the information dialog with the keyboard', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'About Atlas' }).press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 })
 
 test('keeps navigation available if imagery fails', async ({ page }) => {

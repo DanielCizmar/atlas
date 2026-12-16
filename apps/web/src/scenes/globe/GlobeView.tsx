@@ -16,7 +16,9 @@ export function GlobeView({ preview, onReady, onPosition }: Props) {
     async function load() {
       const { createGlobe } = await import('./createGlobe')
       if (controller.signal.aborted) return
-      const globe = await createGlobe(container, controller.signal, onPosition)
+      const globe = await createGlobe(container, controller.signal, onPosition, () =>
+        setError(true),
+      )
       if (globe && !controller.signal.aborted) onReady(globe)
     }
     load().catch((reason: unknown) => {
@@ -29,7 +31,7 @@ export function GlobeView({ preview, onReady, onPosition }: Props) {
   }, [onReady, onPosition])
   return (
     <div className={preview ? 'globe preview' : 'globe'}>
-      <div ref={host} className="size-full" aria-hidden="true" />
+      <div ref={host} className="surface" aria-hidden="true" />
       {error && <p role="alert">Earth could not load. Check WebGL 2 support and reload.</p>}
     </div>
   )

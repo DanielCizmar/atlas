@@ -1,7 +1,8 @@
 import {
-  ArrowUpRight,
+  ArrowRight,
   Clapperboard,
-  Earth,
+  Globe2,
+  LockKeyhole,
   Orbit,
   Plane,
   Satellite,
@@ -21,25 +22,23 @@ const planned = [
   ['Director', Clapperboard],
 ] as const
 
-export function Menu() {
+export function Menu({ visible }: { visible: boolean }) {
   return (
-    <section className="menu">
-      <p className="micro eyebrow">Digital observatory</p>
-      <h1>
-        Explore<span>.</span>
-      </h1>
+    <section className="menu" inert={!visible} aria-hidden={!visible}>
+      <h1>Explore</h1>
       <nav aria-label="Modules">
-        <Link className="earth-link" to="/earth">
-          <Earth size={26} />
+        <Link className="row earth-link" to="/earth">
+          <Globe2 />
           <span>Earth</span>
-          <ArrowUpRight className="ml-auto" size={24} />
+          <ArrowRight className="end" />
         </Link>
-        <p className="micro planned">In development</p>
-        <ul className="grid grid-cols-2 gap-x-6">
+        <ul aria-label="In development">
           {planned.map(([label, Icon]) => (
-            <li key={label} className="flex items-center gap-3">
-              <Icon size={18} />
+            <li key={label} className="row" title="In development">
+              <Icon />
               {label}
+              <LockKeyhole className="end" />
+              <span className="sr-only">In development</span>
             </li>
           ))}
         </ul>

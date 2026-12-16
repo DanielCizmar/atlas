@@ -1,76 +1,165 @@
 import {
   Cartesian3,
   CesiumWidget,
-  DirectionalLight,
+  Color,
+  Credit,
+  CreditDisplay,
   Ellipsoid,
-  ImageryLayer,
+  Material,
   Math as CesiumMath,
-  SingleTileImageryProvider,
 } from 'cesium'
 import { formatCoordinates } from '../../domain/coordinates/format'
+import source from './earth.glsl?raw'
+
+async function loadMap(file: string) {
+  const image = new Image()
+  image.src = '/textures/' + file + '.jpg'
+  await image.decode()
+  return image
+}
 
 export async function createGlobe(
   container: HTMLElement,
   signal: AbortSignal,
   onPosition: (position: string) => void,
+  onError: () => void,
 ) {
-  const imagery = await SingleTileImageryProvider.fromUrl('/textures/earth.jpg')
+  const [dayMap, nightMap, cloudMap] = await Promise.all(
+    ['earth', 'earth-night', 'clouds'].map(loadMap),
+  )
   if (signal.aborted) return
+  // Local imagery, no ion services.
+  CreditDisplay.cesiumCredit = new Credit(
+    '<a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>',
+    true,
+  )
   const widget = new CesiumWidget(container, {
-    baseLayer: new ImageryLayer(imagery),
+    baseLayer: false,
     scene3DOnly: true,
     requestRenderMode: true,
     maximumRenderTimeChange: Infinity,
     showRenderLoopErrors: false,
     skyBox: false,
+    skyAtmosphere: false,
+    contextOptions: { webgl: { alpha: true } },
+    creditContainer: document.getElementById('credits')!,
   })
   const { scene, camera } = widget
+  scene.renderError.addEventListener((_scene, error) => {
+    console.error(error)
+    onError()
+  })
+  const reveal = scene.postRender.addEventListener(() => {
+    container.classList.add('rendered')
+    reveal()
+  })
+  scene.backgroundColor = Color.TRANSPARENT
+  scene.globe.showGroundAtmosphere = false
+  const surface = new Material({
+    fabric: { type: 'AtlasEarth', uniforms: { dayMap, nightMap, cloudMap, cover: 1 }, source },
+  })
+  scene.globe.material = surface
   const controls = scene.screenSpaceCameraController
   controls.minimumZoomDistance = 800000
   controls.maximumZoomDistance = 60000000
   controls.enableTilt = false
   controls.enableLook = false
-  // Fixed studio lighting for the menu only. Solar time belongs to F02.
-  scene.light = new DirectionalLight({ direction: Cartesian3.fromDegrees(107, -38) })
-  scene.globe.lightingFadeOutDistance = 0
-  scene.globe.lightingFadeInDistance = 1000000
-  // Cesium's 60° field of view spans the longer side of the canvas.
-  function fitHeight(fraction: number) {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const mobile = window.matchMedia('(max-width: 760px)')
+  let preview: boolean | undefined
+  let cover = 0
+  let stopAnimation: (() => void) | undefined
+
+  // Invert the sphere's apparent radius for a 60-degree perspective camera.
+  const radius = Ellipsoid.WGS84.maximumRadius
+  const distanceScale = () =>
+    Math.max(container.clientWidth, container.clientHeight) / (2 * Math.tan(Math.PI / 6))
+  const heightAt = (pixels: number) => radius * (Math.hypot(1, distanceScale() / pixels) - 1)
+  const radiusAt = (height: number) => distanceScale() / Math.sqrt((1 + height / radius) ** 2 - 1)
+
+  function layout(pixels: number, previewRadius: number) {
     const { clientWidth: w, clientHeight: h } = container
-    const ratio = Math.max(w, h) / Math.max(1, Math.min(w, h))
-    return (
-      Ellipsoid.WGS84.maximumRadius *
-      (Math.hypot(1, ratio / (fraction * Math.tan(Math.PI / 6))) - 1)
-    )
+    const x = mobile.matches ? 0 : w * 0.52 - previewRadius - w / 2
+    const y = mobile.matches ? Math.min(h * 0.285, w * 0.68) - previewRadius - h / 2 : 0
+    container.style.transform = `translate3d(${x * cover}px,${y * cover}px,0)`
+    container.style.setProperty('--limb', pixels + 'px')
+    container.style.setProperty('--cover', String(cover))
+    surface.uniforms.cover = cover
   }
-  const reset = () =>
-    camera.setView({ destination: Cartesian3.fromDegrees(28, 27, fitHeight(0.74)) })
-  const framePreview = () =>
-    camera.setView({ destination: Cartesian3.fromDegrees(24, 28, fitHeight(0.86)) })
-  const observer = new ResizeObserver(() => {
-    widget.resize()
-    if (!controls.enableInputs) framePreview()
-  })
-  observer.observe(container)
-  const report = () => {
+  function report() {
+    if (preview || stopAnimation) return
     const { latitude, longitude } = camera.positionCartographic
     onPosition(formatCoordinates(CesiumMath.toDegrees(latitude), CesiumMath.toDegrees(longitude)))
   }
+  function compose(animate: boolean) {
+    stopAnimation?.()
+    stopAnimation = undefined
+    controls.enableInputs = false
+    const { clientWidth: w, clientHeight: h } = container
+    if (!w || !h) return
+    const previewRadius = mobile.matches
+      ? Math.min(w * 0.71, h * 0.46)
+      : Math.min(w * 0.49, h * 0.73)
+    const targetRadius = preview ? previewRadius : Math.min(w, h) * 0.37
+    const endLon = preview ? (mobile.matches ? 12 : -13) : 28
+    const endLat = preview ? (mobile.matches ? 60 : 39) : 27
+    const start = camera.positionCartographic
+    const deltaLon = CesiumMath.toDegrees(
+      CesiumMath.negativePiToPi(start.longitude - CesiumMath.toRadians(endLon)),
+    )
+    const deltaLat = CesiumMath.toDegrees(start.latitude) - endLat
+    const fromCover = cover
+    const fromRadius = radiusAt(start.height)
+    const startTime = performance.now()
+    const duration = animate && !motion.matches ? 1450 : 0
+    // Update the projection and atmospheric glow before the same Cesium render.
+    function draw() {
+      const now = performance.now()
+      const t = duration ? CesiumMath.clamp((now - startTime) / duration, 0, 1) : 1
+      const eased = t * t * t * (10 + t * (-15 + 6 * t))
+      cover = CesiumMath.lerp(fromCover, preview ? 1 : 0, eased)
+      const pixels = CesiumMath.lerp(fromRadius, targetRadius, eased)
+      layout(pixels, previewRadius)
+      camera.setView({
+        destination: Cartesian3.fromDegrees(
+          endLon + deltaLon * (1 - eased),
+          endLat + deltaLat * (1 - eased),
+          heightAt(pixels),
+        ),
+      })
+      scene.requestRender()
+      if (t === 1) {
+        stopAnimation?.()
+        stopAnimation = undefined
+        controls.enableInputs = !preview
+        report()
+      }
+    }
+    if (duration) stopAnimation = scene.preUpdate.addEventListener(draw)
+    draw()
+  }
   camera.moveEnd.addEventListener(report)
+  const observer = new ResizeObserver(() => {
+    widget.resize()
+    if (preview || stopAnimation) compose(false)
+  })
+  observer.observe(container)
   signal.addEventListener(
     'abort',
     () => {
+      stopAnimation?.()
       observer.disconnect()
       widget.destroy()
+      if (!surface.isDestroyed()) surface.destroy()
     },
     { once: true },
   )
   return {
     reset() {
-      reset()
-      report()
+      compose(false)
     },
     zoom(inward: boolean) {
+      if (!controls.enableInputs) return
       const height = camera.positionCartographic.height
       const target = CesiumMath.clamp(
         height * (inward ? 0.7 : 1 / 0.7),
@@ -80,14 +169,11 @@ export async function createGlobe(
       camera.zoomIn(height - target)
       scene.requestRender()
     },
-    setPreview(preview: boolean) {
-      widget.resize()
-      controls.enableInputs = !preview
-      scene.globe.enableLighting = preview
-      if (preview) framePreview()
-      else reset()
-      report()
-      scene.requestRender()
+    setPreview(next: boolean) {
+      if (preview === next) return
+      const animate = preview !== undefined
+      preview = next
+      compose(animate)
     },
   }
 }

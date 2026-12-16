@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { ArrowUpRight, Info, Maximize, Minimize, X } from 'lucide-react'
+
+function UtcClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <time className="micro" dateTime={now.toISOString()}>
+      {now.toISOString().slice(11, 19)} <span>UTC</span>
+    </time>
+  )
+}
+
+export function Header() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const update = () => setFull(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', update)
+    return () => document.removeEventListener('fullscreenchange', update)
+  }, [])
+  return (
+    <header>
+      <Link to="/" className="brand">
+        <img src="/atlas.svg" alt="" width="42" height="42" />
+        ATLAS
+      </Link>
+      <div className="tools">
+        <UtcClock />
+        <button aria-label="About Atlas" onClick={() => dialog.current?.showModal()}>
+          <Info />
+        </button>
+        {document.fullscreenEnabled && (
+          <button
+            aria-label={full ? 'Exit full screen' : 'Enter full screen'}
+            onClick={() =>
+              full ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+            }
+          >
+            {full ? <Minimize /> : <Maximize />}
+          </button>
+        )}
+      </div>
+      <dialog ref={dialog} aria-labelledby="about">
+        <button aria-label="Close" onClick={() => dialog.current?.close()}>
+          <X />
+        </button>
+        <h2 id="about">About ATLAS</h2>
+        <p>
+          ATLAS is a 3D observatory for the web. Earth is available now. The other seven modules are
+          in development.
+        </p>
+        <p>
+          The globe uses static imagery and illustrative lighting. The clock shows current UTC time.
+        </p>
+        <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
+          NASA Blue Marble <ArrowUpRight />
+        </a>
+        <a href="https://www.solarsystemscope.com/textures/">
+          Clouds and city lights · Solar System Scope <ArrowUpRight />
+        </a>
+        <a href="https://creativecommons.org/licenses/by/4.0/">
+          CC BY 4.0 · Color and lighting adjusted <ArrowUpRight />
+        </a>
+        <a href="https://github.com/DanielCizmar/atlas">
+          Project on GitHub <ArrowUpRight />
+        </a>
+      </dialog>
+    </header>
+  )
+}
