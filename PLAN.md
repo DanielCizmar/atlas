@@ -4,7 +4,7 @@ ATLAS is a browser-based 3D observatory for exploring Earth and space, simulatin
 
 **Current state · v0.1 complete.** The menu at `/` and Earth at `/earth` work locally, checked on desktop, mobile emulation and a Galaxy S24 in Chrome. The clock shows UTC. Lighting, clouds and city lights are illustrative. No deployment, data snapshot or server exists yet.
 
-**Next work.** v0.2 is in progress. [F23 Time Machine](docs/plan/shared.md#f23-time-machine) and [F02 Day & Night](docs/plan/earth.md#f02-day--night) are done; continue with [F01 quality](docs/plan/earth.md#f01-realistic-earth). Keep the existing menu framing, stable first render and reversible transition.
+**Next work.** v0.2 is in progress. [F23 Time Machine](docs/plan/shared.md#f23-time-machine), [F02 Day & Night](docs/plan/earth.md#f02-day--night) and [F01 quality](docs/plan/earth.md#f01-realistic-earth) are done; F01 still needs a check on a physical phone. Continue with [F29 Earth links](docs/plan/shared.md#f29-scene-sharing). Keep the existing menu framing, stable first render and reversible transition.
 
 ## How to use this plan
 

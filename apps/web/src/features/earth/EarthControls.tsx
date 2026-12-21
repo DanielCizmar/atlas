@@ -2,6 +2,7 @@ import { ArrowLeft, LocateFixed, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Globe } from '../../scenes/globe/createGlobe'
 import { TimeControls } from '../time/TimeControls'
+import { QualityMenu } from './QualityMenu'
 
 export function EarthControls({ globe, position }: { globe: Globe | null; position: string }) {
   return (
@@ -23,6 +24,7 @@ export function EarthControls({ globe, position }: { globe: Globe | null; positi
         <button aria-label="Reset view" disabled={!globe} onClick={() => globe?.reset()}>
           <LocateFixed />
         </button>
+        <QualityMenu />
       </div>
       <TimeControls />
     </section>

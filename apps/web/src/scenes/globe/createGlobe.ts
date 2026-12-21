@@ -29,6 +29,9 @@ const menuSun: Direction = (() => {
 /** Recompute the Sun after this much simulated time, about 0.04 degrees of rotation. */
 const sunInterval = 10_000
 
+/** `auto` adapts to the device. `low` drops supersampling and the explorer's water and air effects. */
+export type Quality = 'auto' | 'low' | 'high'
+
 export async function createGlobe(
   container: HTMLElement,
   signal: AbortSignal,
@@ -40,10 +43,12 @@ export async function createGlobe(
   // Avoid allocating two extra GPU textures on small or memory-limited devices.
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   const highDetail = !mobile.matches && (memory === undefined || memory > 4)
-  const [dayMap, nightMap, cloudMap, detail] = await Promise.all([
+  const [dayMap, nightMap, cloudMap, waterMap, detail] = await Promise.all([
     loadMap('earth.jpg'),
     loadMap('earth-night.jpg'),
     loadMap('clouds.jpg'),
+    // Optional: without it the shader estimates water from the day map.
+    loadMap('earth-water.webp').catch(() => null),
     highDetail
       ? Promise.all([loadMap('cover-land.webp'), loadMap('cover-masks.webp')]).catch(() => null)
       : null,
@@ -85,6 +90,9 @@ export async function createGlobe(
         detailMasks: detail?.[1] ?? Material.DefaultImageId,
         hasDetail: Boolean(detail),
         sunDirection: new Cartesian3(...menuSun),
+        waterMap: waterMap ?? Material.DefaultImageId,
+        hasWater: Boolean(waterMap),
+        effects: 1,
       },
       source,
     },
@@ -99,6 +107,7 @@ export async function createGlobe(
   let preview: boolean | undefined
   let cover = 0
   let stopAnimation: (() => void) | undefined
+  let quality: Quality = 'auto'
 
   // The explorer lights Earth for the clock's instant. The menu keeps its art direction, and
   // transitions turn the light between the two along a great circle.
@@ -205,12 +214,12 @@ export async function createGlobe(
   camera.moveEnd.addEventListener(report)
   function resize() {
     const pixels = container.clientWidth * container.clientHeight
-    const budget = mobile.matches ? 2_000_000 : 4_200_000
+    const budget = (mobile.matches ? 2_000_000 : 4_200_000) * (quality === 'high' ? 1.6 : 1)
     const scale = Math.max(detail ? 4 / 3 : 1, window.devicePixelRatio)
-    widget.resolutionScale = Math.max(
-      1,
-      Math.min(scale, 2, Math.sqrt(budget / Math.max(1, pixels))),
-    )
+    widget.resolutionScale =
+      quality === 'low'
+        ? 1
+        : Math.max(1, Math.min(scale, 2, Math.sqrt(budget / Math.max(1, pixels))))
     widget.resize()
   }
   resize()
@@ -234,6 +243,13 @@ export async function createGlobe(
   return {
     reset() {
       compose(false)
+    },
+    setQuality(next: Quality) {
+      if (next === quality) return
+      quality = next
+      surface.uniforms.effects = next === 'low' ? 0 : 1
+      resize()
+      scene.requestRender()
     },
     zoom(inward: boolean) {
       if (!controls.enableInputs) return

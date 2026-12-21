@@ -11,7 +11,7 @@ Improve the existing globe without changing the menu framing or interrupting nav
 **Inputs** — Existing `scenes/globe` and `features/earth`.
 
 - [x] **v0.1** · One Cesium canvas, local day/night/cloud textures, density-aware rendering, drag, zoom, reset and a camera readout are in place.
-- [ ] **v0.2** · Tune atmospheric scattering, ocean color and glints. Use a water mask so highlights stay off land. Expose lower-cost resolution and effect settings.
+- [x] **v0.2** · Tune atmospheric scattering, ocean color and glints. Use a water mask so highlights stay off land. Expose lower-cost resolution and effect settings.
 
 **Verify** — Compare the same coastal view at two quality levels. Check the first visible frame, missing detail maps, repeated menu returns and camera responsiveness on desktop and a physical phone.
 

@@ -1,6 +1,7 @@
 // WGS84 surface in Earth-fixed coordinates, independent of Cesium's tile UVs.
 czm_material czm_getMaterial(czm_materialInput surface) {
     vec3 ray = czm_inverseViewRotation * surface.positionToEyeEC;
+    vec3 view = normalize(ray);
     vec3 normal = normalize((czm_viewerPositionWC - ray) * vec3(1., 1., 1.00674));
     vec2 uv = vec2(atan(normal.y, normal.x) / czm_twoPi, asin(normal.z) / czm_pi) + 0.5;
     vec3 land = texture(dayMap, uv).rgb;
@@ -28,8 +29,12 @@ czm_material czm_getMaterial(czm_materialInput surface) {
     // Day fades to night between about +6 and -6 degrees, through civil twilight.
     // The menu keeps its wider, softer art-directed terminator.
     float light = smoothstep(mix(-0.1, -0.19, cover), mix(0.1, 0.18, cover), sun);
-    float rim = 1. - clamp(dot(normalize(ray), normal), 0., 1.);
-    float water = smoothstep(0.02, 0.16, land.b - land.r);
+    float rim = 1. - clamp(dot(view, normal), 0., 1.);
+    // Natural Earth coastlines and lakes in the explorer. The menu keeps its colour estimate.
+    float estimate = smoothstep(0.02, 0.16, land.b - land.r);
+    float water = hasWater ? mix(estimate, texture(waterMap, uv).r, 1. - cover) : estimate;
+    // Effects that only the explorer uses, scaled by the quality setting.
+    float explorer = (1. - cover) * effects;
     vec3 ocean = vec3(0.018, 0.122, 0.24) + land * vec3(0.15, 0.42, 0.68);
     vec3 day = mix(land * vec3(0.91, 0.99, 1.04), ocean, water);
     day = mix(day, vec3(0.94, 0.98, 1.), smoothstep(0.04, 0.82, clouds) * mix(0.28, 0.95, cover));
@@ -39,8 +44,22 @@ czm_material czm_getMaterial(czm_materialInput surface) {
     // Warm light scattered along the terminator, strongest just after sunset.
     float twilight = exp(-pow((sun + 0.03) / 0.07, 2.));
     color += vec3(0.30, 0.12, 0.04) * twilight * mix(0.35, 0.2, water) * (1. - cover);
-    color = mix(color, vec3(0.10,0.43,0.86), pow(rim,2.7)*0.82);
-    color += vec3(0.57,0.79,1.) * pow(rim,10.) * (0.28+0.72*light);
+
+    // Sun glint on open water: a tight core inside a broad sheen, dimmed by cloud cover.
+    float facing = max(dot(normal, normalize(sunDirection + view)), 0.);
+    float glint = pow(facing, 220.) * 0.5 + pow(facing, 24.) * 0.1;
+    float open = water * (1. - smoothstep(0.1, 0.7, clouds)) * smoothstep(0., 0.06, sun);
+    color += vec3(1., 0.88, 0.7) * glint * open * explorer;
+    // Sky reflected by the sea at grazing angles.
+    float fresnel = pow(1. - max(dot(normal, view), 0.), 5.);
+    color = mix(color, vec3(0.34, 0.56, 0.86) * light, fresnel * open * 0.35 * explorer);
+
+    // Atmosphere: bright over the day side, faint over the night side, warm at the terminator.
+    float dayside = smoothstep(-0.3, 0.25, sun);
+    float haze = pow(rim, 2.7) * 0.82 * mix(1., mix(0.35, 1., dayside), explorer);
+    color = mix(color, vec3(0.10, 0.43, 0.86), haze);
+    color += vec3(0.57, 0.79, 1.) * pow(rim, 10.) * (0.28 + 0.72 * light);
+    color += vec3(1., 0.46, 0.16) * pow(rim, 4.) * exp(-pow(sun / 0.12, 2.)) * 0.3 * explorer;
     czm_material material = czm_getDefaultMaterial(surface);
     material.diffuse = color;
     material.alpha = 1.;

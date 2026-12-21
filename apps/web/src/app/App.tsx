@@ -6,12 +6,15 @@ import { EarthControls } from '../features/earth/EarthControls'
 import { Menu } from './Menu'
 import { Header } from './Header'
 import { clock } from './clock'
+import { useQuality } from './settings'
 
 export function App() {
   const { pathname } = useLocation()
   const preview = pathname !== '/earth'
   const [globe, setGlobe] = useState<Globe | null>(null)
   const [position, setPosition] = useState('')
+  const quality = useQuality()
+  useEffect(() => globe?.setQuality(quality), [globe, quality])
   useEffect(() => {
     document.title = preview ? 'ATLAS · Digital Observatory' : 'Earth · ATLAS'
     globe?.setPreview(preview)
