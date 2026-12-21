@@ -4,7 +4,7 @@ ATLAS is a browser-based 3D observatory for exploring Earth and space, simulatin
 
 **Current state · v0.1 complete.** The menu at `/` and Earth at `/earth` work locally, checked on desktop, mobile emulation and a Galaxy S24 in Chrome. The clock shows UTC. Lighting, clouds and city lights are illustrative. No deployment, data snapshot or server exists yet.
 
-**Next work.** Start v0.2 with [F23 Time Machine](docs/plan/shared.md#f23-time-machine). Keep the existing menu framing, stable first render and reversible transition.
+**Next work.** v0.2 is in progress. [F23 Time Machine](docs/plan/shared.md#f23-time-machine) is done; continue with [F02 Day & Night](docs/plan/earth.md#f02-day--night). Keep the existing menu framing, stable first render and reversible transition.
 
 ## How to use this plan
 
@@ -42,15 +42,15 @@ Features [after 1.0](#after-10) keep their entries for later planning. Checklist
 
 Each row ends in a runnable build. A feature can span releases. Its checklist tracks completion.
 
-| Version                  | Work in order                                                                                                     | Exit check                                                                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 0.1 Foundation           | Workspace, Docker, menu, F01 baseline                                                                             | Done. One canvas survives menu returns. Checked on desktop, mobile emulation and a Galaxy S24.                             |
-| 0.2 Living Earth         | F23 → F01 quality → F02 → F29 Earth links → static deployment and startup budget. Show only working menu modules. | Pause or seek, then open the deployed link on another device with the same lighting and view. Startup stays within budget. |
-| 0.3 Earth to ISS         | Scheduled orbital snapshot → F09 → F08 ISS → F25                                                                  | Follow the ISS, interrupt movement and inspect a time-stamped ground track. Verify stale and missing snapshots.            |
-| 0.4 First Atlas Moment   | F13 observer → F15 Moon → F20 passes → F19 calendar → F22 and F29                                                 | Complete the shared pass demo. Verify one known Moon alignment.                                                            |
-| 0.5 Sky                  | F08 groups and debris → F12 → F13 sky view → F15 planets and rendering → F14                                      | Filter satellites, switch to a local sky and list what is above an observer.                                               |
-| 0.6 Moments and Director | F20 transit search → F25 across scenes → F22 cross-scene sequences → F29 across modules                           | Validate one transit geometry, interrupt a sequence spanning scenes and reopen a shared view in every module.              |
-| 1.0 Release              | [Release checks](#release-checks)                                                                                 | All five modules and approved scope verified on the public site.                                                           |
+| Version                  | Work in order                                                                               | Exit check                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1 Foundation           | Workspace, Docker, menu, F01 baseline                                                       | Done. One canvas survives menu returns. Checked on desktop, mobile emulation and a Galaxy S24.                                                        |
+| 0.2 Living Earth         | F23 → F02 → F01 quality → F29 Earth links → startup budget. Show only working menu modules. | Pause or seek, then open the link on another device through Docker on the local network with the same lighting and view. Startup stays within budget. |
+| 0.3 Earth to ISS         | Scheduled orbital snapshot → F09 → F08 ISS → F25                                            | Follow the ISS, interrupt movement and inspect a time-stamped ground track. Verify stale and missing snapshots.                                       |
+| 0.4 First Atlas Moment   | F13 observer → F15 Moon → F20 passes → F19 calendar → F22 and F29                           | Complete the shared pass demo. Verify one known Moon alignment.                                                                                       |
+| 0.5 Sky                  | F08 groups and debris → F12 → F13 sky view → F15 planets and rendering → F14                | Filter satellites, switch to a local sky and list what is above an observer.                                                                          |
+| 0.6 Moments and Director | F20 transit search → F25 across scenes → F22 cross-scene sequences → F29 across modules     | Validate one transit geometry, interrupt a sequence spanning scenes and reopen a shared view in every module.                                         |
+| 1.0 Release              | Static deployment → [release checks](#release-checks)                                       | All five modules and approved scope verified on the public site.                                                                                      |
 
 Give F20, F22 and F25 priority over new layers. Original solo estimates from project start were 1–2 weeks for the foundation, 3–6 weeks for Earth, 1–2 months for ISS and 2–4 months for the demo. Reassess after v0.3.
 
@@ -66,7 +66,7 @@ Give F20, F22 and F25 priority over new layers. Original solo estimates from pro
 
 ## Scope limits
 
-Keep a €0 hosting and data target. Deploy the static site from v0.2 to a free host that serves `index.html` for direct routes. Before 1.0, run no always-on server: publish provider data as snapshots from scheduled jobs and call free browser-friendly APIs directly. Do not silently drop a feature if a provider is unavailable. Continue independent work and request approval for scope changes.
+Keep a €0 hosting and data target. Develop and test with Docker on the local network. Deploy the static site before 1.0 to a free host that serves `index.html` for direct routes, after the host is approved. Before 1.0, run no always-on server: publish provider data as snapshots from scheduled jobs and call free browser-friendly APIs directly. Do not silently drop a feature if a provider is unavailable. Continue independent work and request approval for scope changes.
 
 Excluded unless scope changes:
 

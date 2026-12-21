@@ -10,8 +10,8 @@ Control one instant across all compatible scenes and data layers.
 
 **Inputs** — Existing UTC header and globe. Implement this first in v0.2.
 
-- [ ] **v0.2** · Create a pure clock in `domain/time` with an injectable time source, UTC anchor, playback rate, pause, seek and return to now. Use elapsed time rather than frame counts.
-- [ ] **v0.2** · Connect controls and the displayed time to the same clock. Expose a clear time zone. Freeze incoming positions while paused. Hide live layers on seek unless valid alternatives exist.
+- [x] **v0.2** · Create a pure clock in `domain/time` with an injectable time source, UTC anchor, playback rate, pause, seek and return to now. Use elapsed time rather than frame counts.
+- [x] **v0.2** · Connect controls and the displayed time to the same clock. Expose a clear time zone. Freeze incoming positions while paused. Hide live layers on seek unless valid alternatives exist. _No position or live layer exists yet. Apply both rules when F08 adds the first one._
 
 **Verify** — With a fake clock, test pause during an update, acceleration, midnight, manual edits and return to now. Changing modules must preserve the selected instant.
 

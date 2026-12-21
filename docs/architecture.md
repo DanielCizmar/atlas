@@ -15,12 +15,14 @@ flowchart LR
 
 ## Boundaries
 
-| Location under [apps/web/src](../apps/web/src)           | Responsibility                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------ |
-| [app](../apps/web/src/app)                               | Routing, page composition and module availability            |
-| [features/earth](../apps/web/src/features/earth)         | Viewer controls and camera readout                           |
-| [scenes/globe](../apps/web/src/scenes/globe)             | Cesium lifecycle, lighting, camera and image loading         |
-| [domain/coordinates](../apps/web/src/domain/coordinates) | Formatting and tests independent of React, the DOM and WebGL |
+| Location under [apps/web/src](../apps/web/src)           | Responsibility                                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [app](../apps/web/src/app)                               | Routing, page composition and module availability                                |
+| [features/earth](../apps/web/src/features/earth)         | Viewer controls and camera readout                                               |
+| [scenes/globe](../apps/web/src/scenes/globe)             | Cesium lifecycle, lighting, camera and image loading                             |
+| [features/time](../apps/web/src/features/time)           | Playback, speed, date picker and a draggable UTC ruler                           |
+| [domain/coordinates](../apps/web/src/domain/coordinates) | Formatting and tests independent of React, the DOM and WebGL                     |
+| [domain/time](../apps/web/src/domain/time)               | Simulation clock, UTC formatting and ruler ticks, tested with a fake time source |
 
 ## Rendering decisions
 
@@ -44,9 +46,9 @@ Both use WebP quality 92. Small screens, browsers reporting at most 4 GB of devi
 
 ## Extension points
 
-Introduce the UTC simulation clock in `domain/time` for v0.2. Keep time selection independent from data provenance. A position calculated for the current time still belongs to the simulation layer.
+One simulation clock from `domain/time` lives in `app/clock.ts` and survives route changes. It stores a UTC anchor, rate and pause state and derives the current instant from elapsed real time. The header and the Earth time bar read it; scenes will read it for lighting and positions. The supported range is 1900–2100 UTC. Keep time selection independent from data provenance. A position calculated for the current time still belongs to the simulation layer.
 
-For v0.2, deploy `apps/web/dist` to a free static host that serves `index.html` for direct routes such as `/earth`. Measure the startup budget from the [shared rules](../PLAN.md#shared-rules) on the deployed build.
+Before 1.0, deploy `apps/web/dist` to a free static host that serves `index.html` for direct routes such as `/earth`. Until then, measure the startup budget from the [shared rules](../PLAN.md#shared-rules) on the production build with throttling.
 
 For v0.3, add a scheduled workflow that fetches orbital elements, validates them with Zod and publishes them as static JSON with the site. See the [snapshot draft](api.md#static-data-snapshots). The browser computes positions. Orbital attaches layers to the same globe. Aviation and Maritime will do the same after 1.0.
 

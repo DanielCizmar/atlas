@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRight, Info, Maximize, Minimize, X } from 'lucide-react'
+import { useClock } from './clock'
+import { utcParts } from '../domain/time/format'
 
 function UtcClock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const { state, utc } = useClock()
+  const { date, time } = utcParts(utc)
   return (
-    <time className="micro" dateTime={now.toISOString()}>
-      {now.toISOString().slice(11, 19)} <span>UTC</span>
+    <time
+      className={state.live ? 'clock' : 'clock simulated'}
+      dateTime={new Date(utc).toISOString()}
+    >
+      {!state.live && <span className="date">{date} </span>}
+      {time} <span>UTC</span>
     </time>
   )
 }
@@ -55,7 +58,8 @@ export function Header() {
           in development.
         </p>
         <p>
-          The globe uses static imagery and illustrative lighting. The clock shows current UTC time.
+          The globe uses static imagery and illustrative lighting. The clock shows the selected time
+          in UTC. Earth's controls pause, speed up or change it.
         </p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
           NASA Blue Marble <ArrowUpRight />
