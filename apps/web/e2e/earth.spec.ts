@@ -184,3 +184,35 @@ test('remembers the display quality between visits', async ({ page }) => {
   await expect(page.getByRole('radio', { name: /Low/ })).toBeChecked()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+test('opens a shared scene and shares it again', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00Z'))
+  await page.goto('/earth?v=1&t=1969-07-20T20:17:40Z&at=48.15,17.11,9000')
+  await expect(page).toHaveURL(/\/earth$/)
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /now 1969-07-20 20:17:40 UTC/ })).toBeVisible()
+  await expect(page.locator('.readout .micro')).toHaveText(/48\.15° N\s+\/\s+17\.11° E/)
+
+  await page.getByRole('button', { name: 'Share this view' }).click()
+  const link = page.getByRole('textbox', { name: 'Link to this view' })
+  await expect(link).toHaveValue(
+    /\/earth\?v=1&t=1969-07-20T20:17:40Z&at=48\.15,17\.11,(899\d|900\d)$/,
+  )
+
+  // A live clock shares the reader's current time instead of an instant.
+  await page.keyboard.press('Escape')
+  await page.goto('/earth')
+  await page.getByRole('button', { name: 'Share this view' }).click()
+  await expect(link).toHaveValue(/\?v=1&t=now&at=27\.00,28\.00,\d+$/)
+})
+
+test('ignores the invalid parts of a shared link', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00Z'))
+  await page.goto('/earth?v=1&t=yesterday&at=1,2')
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Parts of this link were invalid' }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+  await expect(page.locator('.readout .micro')).toHaveText(/27\.00° N\s+\/\s+28\.00° E/)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

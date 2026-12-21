@@ -44,7 +44,8 @@ Open a scene from a versioned URL without an account.
 
 **Inputs** — [F23](shared.md#f23-time-machine) and serializable camera state. Add identifiers as modules become available.
 
-- [ ] **v0.2** · Encode route, schema version, camera position and orientation, active layers and either a fixed UTC instant or now. Validate and bound all fields before applying them.
+- [x] **v0.2** · Encode route, schema version, camera position and orientation, active layers and either a fixed UTC instant or now. Validate and bound all fields before applying them.
+      Done for Earth: camera orientation is fixed while tilt is disabled and no layers exist yet, so v1 stores neither. Add both to the schema when they appear.
 - [ ] **v0.4** · Include the selected event or object and relevant settings. Share precise observer coordinates only on explicit opt-in. Warn when new elements change an old prediction.
 - [ ] **v0.6** · Round-trip all 1.0 modules. Handle old versions, missing history and unavailable objects by restoring the safe subset and explaining omissions.
 

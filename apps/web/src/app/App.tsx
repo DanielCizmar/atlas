@@ -7,6 +7,7 @@ import { Menu } from './Menu'
 import { Header } from './Header'
 import { clock } from './clock'
 import { useQuality } from './settings'
+import { useEarthLink } from './link'
 
 export function App() {
   const { pathname } = useLocation()
@@ -14,6 +15,8 @@ export function App() {
   const [globe, setGlobe] = useState<Globe | null>(null)
   const [position, setPosition] = useState('')
   const quality = useQuality()
+  // Before the preview effect, so a shared view frames the first entrance.
+  const notice = useEarthLink(globe)
   useEffect(() => globe?.setQuality(quality), [globe, quality])
   useEffect(() => {
     document.title = preview ? 'ATLAS · Digital Observatory' : 'Earth · ATLAS'
@@ -27,7 +30,10 @@ export function App() {
       <Menu visible={preview} />
       <Routes>
         <Route path="/" element={null} />
-        <Route path="/earth" element={<EarthControls globe={globe} position={position} />} />
+        <Route
+          path="/earth"
+          element={<EarthControls globe={globe} position={position} notice={notice} />}
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <footer>

@@ -10,6 +10,7 @@ import {
 } from 'cesium'
 import { blendDirections, sunDirection, type Direction } from '../../domain/astronomy/sun'
 import { formatCoordinates } from '../../domain/coordinates/format'
+import type { EarthView } from '../../domain/share/link'
 import source from './earth.glsl?raw'
 
 async function loadMap(file: string) {
@@ -108,6 +109,8 @@ export async function createGlobe(
   let cover = 0
   let stopAnimation: (() => void) | undefined
   let quality: Quality = 'auto'
+  // A shared view replaces the explorer's default framing for the next entrance only.
+  let target: EarthView | undefined
 
   // The explorer lights Earth for the clock's instant. The menu keeps its art direction, and
   // transitions turn the light between the two along a great circle.
@@ -172,9 +175,15 @@ export async function createGlobe(
     const previewRadius = mobile.matches
       ? Math.min(w * 0.71, h * 0.46)
       : Math.min(w * 0.49, h * 0.73)
-    const targetRadius = preview ? previewRadius : Math.min(w, h) * 0.37
-    const endLon = preview ? (mobile.matches ? 12 : -13) : 28
-    const endLat = preview ? (mobile.matches ? 60 : 39) : 27
+    const shared = preview ? undefined : target
+    target = undefined
+    const targetRadius = shared
+      ? radiusAt(shared.altitude * 1000)
+      : preview
+        ? previewRadius
+        : Math.min(w, h) * 0.37
+    const endLon = shared?.longitude ?? (preview ? (mobile.matches ? 12 : -13) : 28)
+    const endLat = shared?.latitude ?? (preview ? (mobile.matches ? 60 : 39) : 27)
     const start = camera.positionCartographic
     const deltaLon = CesiumMath.toDegrees(
       CesiumMath.negativePiToPi(start.longitude - CesiumMath.toRadians(endLon)),
@@ -243,6 +252,21 @@ export async function createGlobe(
   return {
     reset() {
       compose(false)
+    },
+    /** The explorer camera, or nothing while the menu or a transition is showing. */
+    view(): EarthView | undefined {
+      if (preview || stopAnimation) return
+      const { latitude, longitude, height } = camera.positionCartographic
+      return {
+        latitude: CesiumMath.toDegrees(latitude),
+        longitude: CesiumMath.toDegrees(longitude),
+        altitude: height / 1000,
+      }
+    },
+    /** Frames the next entrance to the explorer on a view, or moves there now. */
+    goTo(view: EarthView) {
+      target = view
+      if (preview === false) compose(!motion.matches)
     },
     setQuality(next: Quality) {
       if (next === quality) return

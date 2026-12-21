@@ -18,12 +18,13 @@ flowchart LR
 | Location under [apps/web/src](../apps/web/src)           | Responsibility                                                                   |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | [app](../apps/web/src/app)                               | Routing, page composition and module availability                                |
-| [features/earth](../apps/web/src/features/earth)         | Viewer controls and camera readout                                               |
+| [features/earth](../apps/web/src/features/earth)         | Viewer controls, camera readout, sharing and display quality                     |
 | [scenes/globe](../apps/web/src/scenes/globe)             | Cesium lifecycle, lighting, camera and image loading                             |
 | [features/time](../apps/web/src/features/time)           | Playback, speed, date picker and a draggable UTC ruler                           |
 | [domain/coordinates](../apps/web/src/domain/coordinates) | Formatting and tests independent of React, the DOM and WebGL                     |
 | [domain/astronomy](../apps/web/src/domain/astronomy)     | Sun position from Astronomy Engine, checked against the NOAA equations           |
 | [domain/time](../apps/web/src/domain/time)               | Simulation clock, UTC formatting and ruler ticks, tested with a fake time source |
+| [domain/share](../apps/web/src/domain/share)             | Versioned scene links: encoding, validation and bounds                           |
 
 ## Rendering decisions
 
@@ -31,6 +32,7 @@ flowchart LR
 - **Render on demand.** Cesium redraws on scene changes. The UI receives WGS84 latitude and longitude in degrees when the camera stops. Heights passed to Cesium are in metres.
 - **Local assets.** Vite serves the same Cesium asset paths in development and production. The [globe material](../apps/web/src/scenes/globe/earth.glsl) combines three equirectangular maps and an optional water mask. The explorer lights Earth with the Sun's Earth-fixed direction for the clock's instant, recomputed after 10 s of simulated time. The menu keeps a fixed art-directed light, and transitions turn the light between the two along a great circle. The surface element exposes the subsolar point in `data-subsolar` for tests.
 - **Water and quality.** In the explorer, a Natural Earth coastline and lake mask confines sun glint and sky reflection to open water, and clouds dim both. The atmosphere brightens over the day side and warms at the terminator. If the mask fails to load, the shader estimates water from the day map, as the menu always does. The display quality setting is stored in `localStorage` as `atlas.quality`. Auto uses the pixel budget below, High raises it by 60 % and Low renders at one CSS pixel per pixel without glint, reflection or day-side haze. Image detail is limited at high zoom. A static host must route direct requests for `/earth` to `index.html`.
+- **Scene links.** `/earth?v=1&t=2026-12-21T20:50:12Z&at=48.15,17.11,9000` opens Earth paused at that UTC second, with the camera at 48.15° N, 17.11° E and 9,000 km above the ellipsoid. `t=now` follows the reader's clock instead. A shared view frames the entrance transition, and the query is then removed from the address bar so a reload does not freeze the clock again. Invalid fields fall back to defaults with a notice. Links from a newer `v` are ignored as a whole. While tilt is disabled the camera always looks straight down with north up, so v1 stores no orientation. There are no layers yet, and playback speed is not shared. Clipboard and Web Share need HTTPS or localhost, so the panel always shows the link for manual copying.
 - **Failure handling.** The menu loads independently of Cesium. If imagery or WebGL initialization fails, the user can still navigate back from Earth.
 
 ## Menu textures
