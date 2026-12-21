@@ -22,13 +22,14 @@ flowchart LR
 | [scenes/globe](../apps/web/src/scenes/globe)             | Cesium lifecycle, lighting, camera and image loading                             |
 | [features/time](../apps/web/src/features/time)           | Playback, speed, date picker and a draggable UTC ruler                           |
 | [domain/coordinates](../apps/web/src/domain/coordinates) | Formatting and tests independent of React, the DOM and WebGL                     |
+| [domain/astronomy](../apps/web/src/domain/astronomy)     | Sun position from Astronomy Engine, checked against the NOAA equations           |
 | [domain/time](../apps/web/src/domain/time)               | Simulation clock, UTC formatting and ruler ticks, tested with a fake time source |
 
 ## Rendering decisions
 
 - **One canvas.** Selecting Earth moves the camera from the menu composition to the explorer. The camera, canvas position and lighting share one easing curve in Cesium's `preUpdate` event. Returning to the menu starts from the current view, even mid-transition. Reduced motion skips the transition. The scene adapter removes its animation listener and resize observer when unmounted.
 - **Render on demand.** Cesium redraws on scene changes. The UI receives WGS84 latitude and longitude in degrees when the camera stops. Heights passed to Cesium are in metres.
-- **Local assets.** Vite serves the same Cesium asset paths in development and production. The [globe material](../apps/web/src/scenes/globe/earth.glsl) combines three equirectangular maps. The menu uses a fixed light direction independent of the UTC clock. Image detail is limited at high zoom. A static host must route direct requests for `/earth` to `index.html`.
+- **Local assets.** Vite serves the same Cesium asset paths in development and production. The [globe material](../apps/web/src/scenes/globe/earth.glsl) combines three equirectangular maps. The explorer lights Earth with the Sun's Earth-fixed direction for the clock's instant, recomputed after 10 s of simulated time. The menu keeps a fixed art-directed light, and transitions turn the light between the two along a great circle. The surface element exposes the subsolar point in `data-subsolar` for tests. Image detail is limited at high zoom. A static host must route direct requests for `/earth` to `index.html`.
 - **Failure handling.** The menu loads independently of Cesium. If imagery or WebGL initialization fails, the user can still navigate back from Earth.
 
 ## Menu textures

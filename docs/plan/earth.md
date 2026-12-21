@@ -21,8 +21,8 @@ Show the sunlit hemisphere for the selected time in the Earth viewer.
 
 **Inputs** — [F01](earth.md#f01-realistic-earth), [F23](shared.md#f23-time-machine) and an independently checked solar position.
 
-- [ ] **v0.2** · Compute an Earth-fixed Sun direction from UTC in `domain/astronomy`. Update the globe shader on clock changes. Keep the menu's fixed lighting independent.
-- [ ] **v0.2** · Blend daylight, twilight and city lights across the moving terminator. Interpolate through the entrance and return transitions.
+- [x] **v0.2** · Compute an Earth-fixed Sun direction from UTC in `domain/astronomy`. Update the globe shader on clock changes. Keep the menu's fixed lighting independent.
+- [x] **v0.2** · Blend daylight, twilight and city lights across the moving terminator. Interpolate through the entrance and return transitions.
 
 **Verify** — Check the subsolar point at an equinox and both solstices against reference data. Pausing freezes the terminator. A 12-hour jump changes the lit hemisphere.
 

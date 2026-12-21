@@ -58,8 +58,9 @@ export function Header() {
           in development.
         </p>
         <p>
-          The globe uses static imagery and illustrative lighting. The clock shows the selected time
-          in UTC. Earth's controls pause, speed up or change it.
+          Daylight follows the Sun's computed position for the selected time. Clouds and city lights
+          are static images. The clock shows the selected time in UTC. Earth's controls pause, speed
+          up or change it.
         </p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
           NASA Blue Marble <ArrowUpRight />

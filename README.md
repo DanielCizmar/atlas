@@ -14,7 +14,7 @@
 docker compose up --build
 ```
 
-Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth**. Drag to rotate and scroll or pinch to zoom. Lighting and weather imagery are illustrative.
+Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth**. Drag to rotate and scroll or pinch to zoom. Daylight follows the Sun for the selected UTC time. Clouds and city lights are static images.
 
 ## Project structure
 

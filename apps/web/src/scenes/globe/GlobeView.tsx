@@ -3,11 +3,13 @@ import type { Globe } from './createGlobe'
 
 interface Props {
   preview: boolean
+  /** Simulated UTC in milliseconds, read every frame. */
+  now: () => number
   onReady: (globe: Globe) => void
   onPosition: (position: string) => void
 }
 
-export function GlobeView({ preview, onReady, onPosition }: Props) {
+export function GlobeView({ preview, now, onReady, onPosition }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -16,7 +18,7 @@ export function GlobeView({ preview, onReady, onPosition }: Props) {
     async function load() {
       const { createGlobe } = await import('./createGlobe')
       if (controller.signal.aborted) return
-      const globe = await createGlobe(container, controller.signal, onPosition, () =>
+      const globe = await createGlobe(container, controller.signal, now, onPosition, () =>
         setError(true),
       )
       if (globe && !controller.signal.aborted) onReady(globe)
@@ -28,7 +30,7 @@ export function GlobeView({ preview, onReady, onPosition }: Props) {
       }
     })
     return () => controller.abort()
-  }, [onReady, onPosition])
+  }, [now, onReady, onPosition])
   return (
     <div className={preview ? 'globe preview' : 'globe'}>
       <div ref={host} className="surface" aria-hidden="true" />

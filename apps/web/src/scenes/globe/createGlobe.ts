@@ -8,6 +8,7 @@ import {
   Material,
   Math as CesiumMath,
 } from 'cesium'
+import { blendDirections, sunDirection, type Direction } from '../../domain/astronomy/sun'
 import { formatCoordinates } from '../../domain/coordinates/format'
 import source from './earth.glsl?raw'
 
@@ -18,9 +19,20 @@ async function loadMap(file: string) {
   return image
 }
 
+// Fixed art direction for the menu cover, in Earth-fixed coordinates.
+const menuSun: Direction = (() => {
+  const [x, y, z] = [-0.35, 0.87, 0.22]
+  const length = Math.hypot(x, y, z)
+  return [x / length, y / length, z / length]
+})()
+
+/** Recompute the Sun after this much simulated time, about 0.04 degrees of rotation. */
+const sunInterval = 10_000
+
 export async function createGlobe(
   container: HTMLElement,
   signal: AbortSignal,
+  now: () => number,
   onPosition: (position: string) => void,
   onError: () => void,
 ) {
@@ -72,6 +84,7 @@ export async function createGlobe(
         detailLand: detail?.[0] ?? Material.DefaultImageId,
         detailMasks: detail?.[1] ?? Material.DefaultImageId,
         hasDetail: Boolean(detail),
+        sunDirection: new Cartesian3(...menuSun),
       },
       source,
     },
@@ -86,6 +99,28 @@ export async function createGlobe(
   let preview: boolean | undefined
   let cover = 0
   let stopAnimation: (() => void) | undefined
+
+  // The explorer lights Earth for the clock's instant. The menu keeps its art direction, and
+  // transitions turn the light between the two along a great circle.
+  let sunTime = Number.NaN
+  let realSun = menuSun
+  let shownSun = ''
+  function updateSun() {
+    const utc = now()
+    if (!(Math.abs(utc - sunTime) < sunInterval)) {
+      sunTime = utc
+      realSun = sunDirection(utc)
+      const [x, y, z] = realSun
+      container.dataset.subsolar = `${CesiumMath.toDegrees(Math.asin(z)).toFixed(1)},${CesiumMath.toDegrees(Math.atan2(y, x)).toFixed(1)}`
+    }
+    const [x, y, z] = blendDirections(realSun, menuSun, cover)
+    const key = `${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`
+    if (key === shownSun) return
+    shownSun = key
+    surface.uniforms.sunDirection = new Cartesian3(x, y, z)
+    scene.requestRender()
+  }
+  const stopSun = scene.preUpdate.addEventListener(updateSun)
 
   // Initial frames can be transparent while Cesium builds the visible tiles.
   // Reveal the surface and its CSS halo together, once the mesh has settled.
@@ -148,6 +183,7 @@ export async function createGlobe(
       cover = CesiumMath.lerp(fromCover, preview ? 1 : 0, eased)
       const pixels = CesiumMath.lerp(fromRadius, targetRadius, eased)
       layout(pixels, previewRadius)
+      updateSun()
       camera.setView({
         destination: Cartesian3.fromDegrees(
           endLon + deltaLon * (1 - eased),
@@ -187,6 +223,7 @@ export async function createGlobe(
     'abort',
     () => {
       stopAnimation?.()
+      stopSun()
       observer.disconnect()
       container.classList.remove('rendered')
       widget.destroy()

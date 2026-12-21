@@ -157,3 +157,14 @@ test('pauses, seeks and returns the shared clock to live', async ({ page }) => {
   await expect(bar.getByText('Live', { exact: true })).toBeVisible()
   await expect(header).toHaveText('12:00:00 UTC')
 })
+
+test('lights Earth for the selected time', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00Z'))
+  await page.goto('/earth')
+  const surface = page.locator('.surface.rendered')
+  await expect(surface).toHaveAttribute('data-subsolar', '-23.4,29.5')
+  const bar = page.getByRole('group', { name: 'Simulation time' })
+  await bar.getByRole('button', { name: 'Pause' }).click()
+  await bar.locator('input[type="datetime-local"]').fill('2026-06-21T22:00')
+  await expect(surface).toHaveAttribute('data-subsolar', /^23\.4,-149\.[4-6]$/)
+})

@@ -5,6 +5,7 @@ import type { Globe } from '../scenes/globe/createGlobe'
 import { EarthControls } from '../features/earth/EarthControls'
 import { Menu } from './Menu'
 import { Header } from './Header'
+import { clock } from './clock'
 
 export function App() {
   const { pathname } = useLocation()
@@ -18,7 +19,7 @@ export function App() {
   return (
     <main className={preview ? 'home' : 'viewer'}>
       <div className="stars" aria-hidden="true" />
-      <GlobeView preview={preview} onReady={setGlobe} onPosition={setPosition} />
+      <GlobeView preview={preview} now={clock.now} onReady={setGlobe} onPosition={setPosition} />
       <Header />
       <Menu visible={preview} />
       <Routes>

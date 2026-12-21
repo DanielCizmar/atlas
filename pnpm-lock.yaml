@@ -35,6 +35,9 @@ importers:
       '@fontsource-variable/manrope':
         specifier: 5.3.2
         version: 5.3.2
+      astronomy-engine:
+        specifier: 2.1.19
+        version: 2.1.19
       cesium:
         specifier: 1.148.1
         version: 1.148.1
@@ -633,6 +636,9 @@ packages:
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
+
+  astronomy-engine@2.1.19:
+    resolution: {integrity: sha512-8yWKNf7UeNbH458h3sAJ6ZgAjE5jTXp/mNNRFoC20j2SHwZIjAQeEsBB2Q3uCFRaTCCJRv33K2XhkhZQMXoX6w==}
 
   autolinker@4.1.5:
     resolution: {integrity: sha512-vEfYZPmvVOIuE567XBVCsx8SBgOYtjB2+S1iAaJ+HgH+DNjAcrHem2hmAeC9yaNGWayicv4yR+9UaJlkF3pvtw==}
@@ -1942,6 +1948,8 @@ snapshots:
       picomatch: 2.3.2
 
   assertion-error@2.0.1: {}
+
+  astronomy-engine@2.1.19: {}
 
   autolinker@4.1.5:
     dependencies:

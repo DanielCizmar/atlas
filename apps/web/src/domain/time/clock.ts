@@ -30,7 +30,7 @@ export function timeAt(state: ClockState, real: number) {
 export interface Clock {
   getState(): ClockState
   subscribe(listener: () => void): () => void
-  now(): number
+  now: () => number
   pause(): void
   play(): void
   setRate(rate: number): void
