@@ -30,20 +30,22 @@ Show the sunlit hemisphere for the selected time in the Earth viewer.
 
 Toggle weather fields with a legend, units and a valid time.
 
-**Inputs** — [F23](shared.md#f23-time-machine), the weather API and a licensed gridded source.
+After 1.0.
 
-- [ ] **v0.7** · Start with a temperature grid. Normalize coordinates and missing values server-side. Fetch only the requested field, time and resolution.
-- [ ] **v0.7** · Animate wind from eastward and northward components. Add precipitation and storm layers where available. Label model output and observations separately.
+**Inputs** — [F23](shared.md#f23-time-machine) and [Open-Meteo](../api.md#provider-candidates) forecasts.
 
-**Verify** — Use a constant wind fixture to check direction and wrap at 180°. Missing cells stay empty. Switching layers cancels old requests and particle work. An expired forecast shows its age.
+- [ ] **Later** · Start with a temperature grid. A scheduled job fetches a coarse global grid a few times a day, normalizes coordinates and missing values and publishes it as a static snapshot with model, issue and valid times. Request regional detail from the browser only within the free call limits.
+- [ ] **Later** · Animate wind from 10 m speed and direction converted to eastward and northward components. Add precipitation and cloud layers where available. Label every field as model output and credit Open-Meteo.
+
+**Verify** — Use a constant wind fixture to check direction and wrap at 180°. Missing cells stay empty. Switching layers cancels old requests and particle work. An expired forecast shows its age and an exhausted call limit leaves the last snapshot usable.
 
 ## F04 Aurora
 
-Show where aurora is forecast and when the forecast applies.
+Show where aurora is forecast and when the forecast applies. After 1.0.
 
-**Inputs** — [F23](shared.md#f23-time-machine) and the aurora API.
+**Inputs** — [F23](shared.md#f23-time-machine) and a NOAA OVATION snapshot.
 
-- [ ] **v0.7** · Validate a forecast grid, normalize longitude and map intensities to a legend. Show the source, issue time and validity window.
-- [ ] **v0.7** · Render the supported polar regions. Hide the layer outside its time coverage and distinguish a forecast from a confirmed sighting.
+- [ ] **Later** · Validate a forecast grid, normalize longitude and map intensities to a legend. Show the source, issue time and validity window.
+- [ ] **Later** · Render the supported polar regions. Hide the layer outside its time coverage and distinguish a forecast from a confirmed sighting.
 
 **Verify** — Check both hemispheres, the longitude seam and a delayed response. No coverage must remain distinguishable from low activity.

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml)
 
-**A 3D observatory for the web.** Explore Earth in your browser without an API key. The next milestone adds a simulation clock and solar lighting.
+**A 3D observatory for the web.** Explore Earth in your browser without an API key. The next milestone adds a simulation clock, solar lighting and a public deployment.
 
 [Feature plan](PLAN.md) · [Architecture](docs/architecture.md) · [API draft](docs/api.md) · [Credits](docs/architecture.md#credits)
 
@@ -29,7 +29,7 @@ apps/web/            React, TypeScript, Vite and CesiumJS
 docs/                Architecture, feature plans and API draft
 ```
 
-Planned for v0.3 — `apps/api` for Hono and `packages/contracts` for shared schemas.
+Planned for v0.3 — a scheduled workflow that publishes orbital data snapshots. ATLAS 1.0 runs without an always-on server.
 
 ## Development
 

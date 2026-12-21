@@ -22,7 +22,7 @@ Set an observer anywhere on Earth and look around the sky at a chosen time.
 **Inputs** — [F23](shared.md#f23-time-machine) and coordinate transforms in `domain/coordinates`.
 
 - [ ] **v0.4** · Accept manual WGS84 latitude, longitude and height with a stated reference. Compute local azimuth and elevation for other modules.
-- [ ] **v0.5** · Build the interactive sky view with manual pan and zoom. Offer opt-in location and orientation on supported secure contexts. Stop sensor listeners on exit.
+- [ ] **v0.5** · Build the interactive sky view in the Three.js scene with manual pan and zoom. Offer opt-in location and orientation on supported secure contexts. Stop sensor listeners on exit.
 
 **Verify** — Check cardinal directions, high latitudes and an observer change at fixed UTC. Refused permissions and insecure mobile origins retain manual controls.
 
@@ -30,9 +30,9 @@ Set an observer anywhere on Earth and look around the sky at a chosen time.
 
 List objects over the observer and explain which might be observable.
 
-**Inputs** — [F13](sky.md#f13-sky-mode), [F08](orbital.md#f08-satellite-tracking), [F15](solar-system.md#f15-realistic-moon) and [F16](solar-system.md#f16-planetary-positions). Add [F05](aviation.md#f05-live-aircraft-tracking) independently when available.
+**Inputs** — [F13](sky.md#f13-sky-mode), [F08](orbital.md#f08-satellite-tracking), and [F15](solar-system.md#f15-moon--planets). Add [F05](aviation.md#f05-live-aircraft-tracking) after 1.0.
 
 - [ ] **v0.5** · Compute topocentric directions at the same instant for satellites, the Moon, planets and supported sky objects. Separate geometric elevation from likely visibility using daylight, illumination and available brightness.
-- [ ] **v0.6** · Include aircraft with sufficiently recent positions. Selecting a result opens its module and preserves compatible time and observer state.
+- [ ] **Later** · Include aircraft with sufficiently recent positions. Selecting a result opens its module and preserves compatible time and observer state.
 
 **Verify** — Test horizon crossings, an unlit satellite, daylight and a missing aircraft feed. Missing brightness or weather data cannot imply guaranteed naked-eye visibility.

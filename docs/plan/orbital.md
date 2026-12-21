@@ -6,14 +6,15 @@ Route `/orbital`. Planned.
 
 ## F08 Satellite Tracking
 
-Find and follow the ISS, then browse catalogued satellite groups.
+Find and follow the ISS, then browse catalogued satellite groups and debris.
 
 **Inputs** — [F09](orbital.md#f09-orbital-mechanics) for each rendered position. Start with one shared orbital fixture.
 
-- [ ] **v0.3** · Load ISS elements through the API and pass them to F09. Select the ISS on the existing globe and show epoch, source, age and SIMULATION.
+- [ ] **v0.3** · Load ISS elements from the [scheduled snapshot](../api.md#static-data-snapshots) and pass them to F09. Select the ISS on the existing globe and show epoch, source, age and SIMULATION.
 - [ ] **v0.5** · Add Starlink, GPS, Galileo and other available groups. Filter by category and orbital class. Limit visible objects and labels by device capability.
+- [ ] **v0.5** · Add the catalogued debris subset as a group that is off by default. Deduplicate catalogue IDs, distinguish debris visually and label coverage as partial.
 
-**Verify** — Switch Earth → Orbital without creating a second canvas. Test a six-digit catalogue ID, an empty group and an expired element set. Selection must survive a refresh by ID.
+**Verify** — Switch Earth → Orbital without creating a second canvas. Test a six-digit catalogue ID, an empty group, an expired element set, overlapping catalogues and a missing classification. Selection must survive a refresh by ID and repeated debris toggles, which never duplicate objects.
 
 ## F09 Orbital Mechanics
 
@@ -27,24 +28,13 @@ Calculate position, speed, altitude, orbit arcs and surface tracks for a UTC ins
 
 **Verify** — Compare a fixed element set and UTC instant against an independent reference with documented tolerances. Test epoch boundaries, invalid records, unit conversions and a 180° crossing.
 
-## F10 Space Debris
-
-Inspect the catalogued subset of debris as an optional layer.
-
-**Inputs** — [F08](orbital.md#f08-satellite-tracking), [F09](orbital.md#f09-orbital-mechanics) and debris classifications.
-
-- [ ] **v0.5** · Keep debris off by default. Deduplicate catalogue IDs, distinguish debris visually and label coverage as partial.
-- [ ] **v0.5** · Reuse orbit propagation, selection and filters. Apply a density limit and dispose of unused calculations on toggle.
-
-**Verify** — Use overlapping catalogues and a missing classification. Toggling repeatedly preserves satellite selection and never duplicates objects.
-
 ## F11 Space Missions
 
-Browse upcoming launches and inspect schedule changes.
+Browse upcoming launches and inspect schedule changes. After 1.0.
 
 **Inputs** — A separate launch schedule provider and [F23](shared.md#f23-time-machine) for time display.
 
-- [ ] **v0.5** · Normalize mission ID, name, launch window, vehicle, site, status, source and update time. Retain tentative dates at their actual precision.
-- [ ] **v0.5** · List scheduled launches chronologically and update the detail panel on postponement or cancellation.
+- [ ] **Later** · Normalize mission ID, name, launch window, vehicle, site, status, source and update time. Retain tentative dates at their actual precision.
+- [ ] **Later** · List scheduled launches chronologically and update the detail panel on postponement or cancellation.
 
 **Verify** — Simulate a reschedule, cancellation and an unknown time. The same mission appears once. A schedule outage leaves orbit tracking available.

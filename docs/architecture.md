@@ -46,13 +46,15 @@ Both use WebP quality 92. Small screens, browsers reporting at most 4 GB of devi
 
 Introduce the UTC simulation clock in `domain/time` for v0.2. Keep time selection independent from data provenance. A position calculated for the current time still belongs to the simulation layer.
 
-For v0.3, add `apps/api` for Hono routes, provider keys and cached orbital elements. Put shared request and response schemas in `packages/contracts` once both clients need them. Orbital, Aviation and Maritime will attach layers to the same globe.
+For v0.2, deploy `apps/web/dist` to a free static host that serves `index.html` for direct routes such as `/earth`. Measure the startup budget from the [shared rules](../PLAN.md#shared-rules) on the deployed build.
 
-Use relative `/api/v1` requests through Vite's development proxy to the future Node.js service on port 3000. Validate [proposed contracts](api.md) with Zod. Keep provider adapters, cache and routes separate. Keep secrets in server-side configuration, exclude `.env` from Git and document required variables in `.env.example` when needed.
+For v0.3, add a scheduled workflow that fetches orbital elements, validates them with Zod and publishes them as static JSON with the site. See the [snapshot draft](api.md#static-data-snapshots). The browser computes positions. Orbital attaches layers to the same globe. Aviation and Maritime will do the same after 1.0.
 
-Use Zustand for shared UI state when necessary. Keep frame updates in the scene. Add Three.js only for a demonstrated limitation in Sky or Solar System. Move expensive calculations into Web Workers after profiling. Add SQLite on a persistent Docker volume only when authorized history collection begins. Keep large derived datasets outside Git and document how to rebuild them.
+Sky and the later Solar System Explorer use a separate Three.js scene, loaded only on their routes. Cesium is built around one Earth ellipsoid and fits neither a planetarium view nor interplanetary distances. Both scenes read the same clock and `domain/` results but keep their own cameras. Keep the transition between them a deliberate cut or fade.
 
-Assess [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/) before selecting hosting for the static site and light API. Persistent collection and storage need their own feasibility check. See the [milestones](../PLAN.md#milestones).
+Add `apps/api` with Hono only after 1.0, when a feature needs secrets, a shared cache or a provider without browser access. Put shared schemas in `packages/contracts` once two workspaces need them. Keep provider adapters, cache and routes separate. Keep secrets in server-side configuration, exclude `.env` from Git and document required variables in `.env.example` when needed.
+
+Use Zustand for shared UI state when necessary. Keep frame updates in the scene. Move expensive calculations into Web Workers after profiling. Keep large derived datasets outside Git and document how to rebuild them. See the [milestones](../PLAN.md#milestones).
 
 ## Development
 
