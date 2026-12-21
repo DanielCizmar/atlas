@@ -28,7 +28,12 @@ export function App() {
       </Routes>
       <footer>
         <div id="credits" />
-        {!preview && <span>Drag to rotate · Scroll or pinch to zoom</span>}
+        {!preview && (
+          <p className="hint">
+            <span className="hint-fine">Drag to rotate · Scroll to zoom</span>
+            <span className="hint-touch">Drag to rotate · Pinch to zoom</span>
+          </p>
+        )}
       </footer>
     </main>
   )

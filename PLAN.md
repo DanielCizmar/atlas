@@ -2,9 +2,9 @@
 
 ATLAS is a browser-based 3D observatory for exploring Earth and space, simulating events and planning observations. The first demo follows the ISS from Earth, finds a pass over a chosen location and plays it from a shared link.
 
-**Current state · v0.1.** The menu at `/` and Earth at `/earth` work locally. The clock shows UTC. Lighting, clouds and city lights are illustrative. No deployment, data snapshot or server exists yet.
+**Current state · v0.1 complete.** The menu at `/` and Earth at `/earth` work locally, checked on desktop, mobile emulation and a Galaxy S24 in Chrome. The clock shows UTC. Lighting, clouds and city lights are illustrative. No deployment, data snapshot or server exists yet.
 
-**Next work.** Check touch gestures and repeated menu returns on a physical phone. Then start v0.2 with [F23 Time Machine](docs/plan/shared.md#f23-time-machine). Keep the existing menu framing, stable first render and reversible transition.
+**Next work.** Start v0.2 with [F23 Time Machine](docs/plan/shared.md#f23-time-machine). Keep the existing menu framing, stable first render and reversible transition.
 
 ## How to use this plan
 
@@ -44,7 +44,7 @@ Each row ends in a runnable build. A feature can span releases. Its checklist tr
 
 | Version                  | Work in order                                                                                                     | Exit check                                                                                                                 |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 0.1 Foundation           | Workspace, Docker, menu, F01 baseline                                                                             | One canvas survives menu returns. Desktop and mobile emulation checked. Physical phone pending.                            |
+| 0.1 Foundation           | Workspace, Docker, menu, F01 baseline                                                                             | Done. One canvas survives menu returns. Checked on desktop, mobile emulation and a Galaxy S24.                             |
 | 0.2 Living Earth         | F23 → F01 quality → F02 → F29 Earth links → static deployment and startup budget. Show only working menu modules. | Pause or seek, then open the deployed link on another device with the same lighting and view. Startup stays within budget. |
 | 0.3 Earth to ISS         | Scheduled orbital snapshot → F09 → F08 ISS → F25                                                                  | Follow the ISS, interrupt movement and inspect a time-stamped ground track. Verify stale and missing snapshots.            |
 | 0.4 First Atlas Moment   | F13 observer → F15 Moon → F20 passes → F19 calendar → F22 and F29                                                 | Complete the shared pass demo. Verify one known Moon alignment.                                                            |

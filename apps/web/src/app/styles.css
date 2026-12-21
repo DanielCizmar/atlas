@@ -91,8 +91,22 @@ main:before {
 .viewer:before {
   opacity: 0;
 }
-.viewer footer span {
+.viewer footer .hint {
   animation: appear 0.5s 0.8s both;
+}
+.hint {
+  white-space: nowrap;
+}
+.hint-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .hint-fine {
+    display: none;
+  }
+  .hint-touch {
+    display: inline;
+  }
 }
 header,
 footer {
@@ -435,8 +449,9 @@ footer,
     bottom: 100px;
   }
   footer {
-    font-size: 9px;
-    text-align: right;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 6px;
   }
 }
 @media (max-width: 350px) {
