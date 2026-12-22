@@ -21,6 +21,8 @@ export function TimeRuler({ scale, utc }: { scale: RulerScale; utc: number }) {
       frame = requestAnimationFrame(draw)
       const width = element.clientWidth
       const height = element.clientHeight
+      // The ruler is hidden while the panel is collapsed on small screens.
+      if (!width) return
       const ratio = Math.min(2, window.devicePixelRatio)
       const now = clock.now()
       // Redraw only when the scale moves by a device pixel.

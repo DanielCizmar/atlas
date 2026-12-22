@@ -138,11 +138,13 @@ test('keeps navigation available if imagery fails', async ({ page }) => {
   await expect(page.getByRole('navigation')).toBeVisible()
 })
 
-test('pauses, seeks and returns the shared clock to live', async ({ page }) => {
+test('pauses, seeks and returns the shared clock to live', async ({ page, isMobile }) => {
   await page.clock.setFixedTime(new Date('2026-12-21T12:00:00Z'))
   await page.goto('/earth')
   const bar = page.getByRole('group', { name: 'Simulation time' })
   const header = page.locator('header time')
+  const expand = bar.getByRole('button', { name: 'Time controls' })
+  if (isMobile) await expand.click()
   await expect(bar.getByText('Live', { exact: true })).toBeVisible()
   await expect(header).toHaveText('12:00:00 UTC')
   await bar.getByRole('button', { name: 'Pause' }).click()
@@ -156,6 +158,7 @@ test('pauses, seeks and returns the shared clock to live', async ({ page }) => {
   await page.getByRole('link', { name: 'Modules' }).click()
   await expect(header).toHaveAttribute('datetime', '1969-07-20T20:17:00.000Z')
   await page.getByRole('link', { name: 'Earth' }).click()
+  if (isMobile) await expand.click()
   await expect(bar.getByRole('radio', { name: '1 day' })).toBeChecked()
   const ruler = bar.getByRole('slider', { name: 'Scrub through time' })
   await ruler.press('PageUp')
@@ -163,6 +166,36 @@ test('pauses, seeks and returns the shared clock to live', async ({ page }) => {
   await bar.getByRole('button', { name: 'Return to now' }).click()
   await expect(bar.getByText('Live', { exact: true })).toBeVisible()
   await expect(header).toHaveText('12:00:00 UTC')
+})
+
+test('keeps the globe clear of the time panel on phones', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The panel is always open on larger screens.')
+  await page.setViewportSize({ width: 360, height: 660 })
+  await page.goto('/earth')
+  await expect(page.locator('.surface.rendered canvas')).toBeVisible()
+  const bar = page.getByRole('group', { name: 'Simulation time' })
+  // The default view centres a globe with a radius of 37 % of the shorter side.
+  const globeBottom = 660 / 2 + 360 * 0.37
+  expect((await bar.boundingBox())!.y).toBeGreaterThan(globeBottom)
+  await expect(bar.getByRole('slider')).toBeHidden()
+  const expand = bar.getByRole('button', { name: 'Time controls' })
+  await expand.click()
+  await expect(expand).toHaveAttribute('aria-expanded', 'true')
+  await expect(bar.getByRole('slider')).toBeVisible()
+  // Pausing adds a button, which makes the panel taller.
+  await bar.getByRole('button', { name: 'Pause' }).click()
+  const settings = page.getByRole('button', { name: 'Display' })
+  for (const height of [660, 600, 560]) {
+    await page.setViewportSize({ width: 360, height })
+    await expect
+      .poll(async () => {
+        const button = (await settings.boundingBox())!
+        return (await bar.boundingBox())!.y - button.y - button.height
+      })
+      .toBeGreaterThan(0)
+  }
+  await expand.click()
+  await expect(bar.getByRole('slider')).toBeHidden()
 })
 
 test('lights Earth for the selected time', async ({ page }) => {

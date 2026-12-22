@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { useState, useRef } from 'react'
+import { ChevronUp, Pause, Play } from 'lucide-react'
 import { clock, useClock } from '../../app/clock'
 import { MAX_UTC, MIN_UTC, RATES } from '../../domain/time/clock'
 import {
@@ -23,6 +23,8 @@ export function TimeControls() {
   const { state, utc } = useClock()
   const picker = useRef<HTMLInputElement>(null)
   const { date, time } = utcParts(utc)
+  // Small screens start with the clock alone, so the panel does not cover the globe.
+  const [open, setOpen] = useState(false)
 
   function choose() {
     const input = picker.current!
@@ -35,7 +37,7 @@ export function TimeControls() {
   }
 
   return (
-    <div className="timebar" role="group" aria-label="Simulation time">
+    <div className={open ? 'timebar open' : 'timebar'} role="group" aria-label="Simulation time">
       <div className="time-head">
         <button
           className="play"
@@ -65,6 +67,14 @@ export function TimeControls() {
             }}
           />
         </span>
+        <button
+          className="expand"
+          aria-label="Time controls"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <ChevronUp />
+        </button>
         <fieldset className="speed">
           <legend>Each second shows</legend>
           <div className="options">
