@@ -843,6 +843,16 @@ time.simulated {
   }
 }
 @media (max-width: 760px) {
+  /* The globe is less than half its desktop size, so the halo is smaller and dimmer too. */
+  .surface:before {
+    background: radial-gradient(
+      circle at center,
+      #5fa8f0d9 calc(var(--limb) - 5px),
+      #318aff52 calc(var(--limb) + 1px),
+      #2061b522 calc(var(--limb) + 12px),
+      transparent calc(var(--limb) + 52px)
+    );
+  }
   .home .globe {
     height: 100dvh;
   }
