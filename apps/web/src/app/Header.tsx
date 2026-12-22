@@ -54,8 +54,8 @@ export function Header() {
         </button>
         <h2 id="about">About ATLAS</h2>
         <p>
-          ATLAS is a 3D observatory for the web. Earth is available now. The other seven modules are
-          in development.
+          ATLAS is a 3D observatory for the web. Earth is available now. Orbital comes next and will
+          follow the ISS.
         </p>
         <p>
           Daylight follows the Sun's computed position for the selected time. Clouds and city lights

@@ -115,6 +115,13 @@ test('allows an in-flight return and respects reduced motion', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Reset view' })).toBeEnabled()
 })
 
+test('lists only the working module and the next planned one', async ({ page }) => {
+  await page.goto('/')
+  const menu = page.getByRole('navigation', { name: 'Modules' })
+  await expect(menu.getByRole('listitem')).toHaveText(['Earth', 'OrbitalComing next'])
+  await expect(menu.getByRole('link')).toHaveCount(1)
+})
+
 test('supports the information dialog with the keyboard', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'About Atlas' }).press('Enter')

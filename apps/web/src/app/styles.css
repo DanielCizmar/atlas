@@ -15,7 +15,7 @@ main {
   height: 100dvh;
 }
 .home {
-  min-height: 640px;
+  min-height: 360px;
 }
 .stars,
 .globe,
@@ -278,6 +278,11 @@ dialog a {
   width: 0.73em;
   height: 0.73em;
   color: #738399;
+}
+.row .status {
+  margin-left: auto;
+  font-size: 14px;
+  letter-spacing: 0;
 }
 .earth-link {
   position: relative;
@@ -737,9 +742,6 @@ time.simulated {
   }
 }
 @media (min-width: 761px) and (max-height: 640px) {
-  .home {
-    min-height: 440px;
-  }
   .home .globe {
     height: 100dvh;
   }
@@ -756,14 +758,11 @@ time.simulated {
     margin-bottom: 12px;
   }
   .row {
-    height: clamp(38px, 7.35dvh, 47px);
+    height: 48px;
     font-size: 16px;
   }
 }
 @media (max-width: 760px) {
-  .home {
-    height: max(100dvh, calc(min(32dvh, 74vw) + 108px + clamp(376px, 47.6dvh, 520px)));
-  }
   .home .globe {
     height: 100dvh;
   }
