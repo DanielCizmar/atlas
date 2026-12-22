@@ -65,6 +65,15 @@ main {
 .viewer .surface {
   pointer-events: auto;
 }
+/* Cesium blends the globe's edge with black but leaves it opaque, which draws a dark line in front
+   of the halo. Dissolve the edge into the halo instead. The mask leaves with the halo. */
+.haloed canvas {
+  mask-image: radial-gradient(
+    circle at center,
+    #000 calc(var(--limb) * 0.994 - 8px),
+    rgb(0 0 0 / calc(1 - var(--cover))) calc(var(--limb) * 0.998 - 3.5px)
+  );
+}
 .country-outline {
   position: absolute;
   inset: 0;

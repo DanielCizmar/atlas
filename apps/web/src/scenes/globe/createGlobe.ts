@@ -166,6 +166,7 @@ export async function createGlobe(
     container.style.transform = `translate3d(${align(x)}px,${align(y)}px,0)`
     container.style.setProperty('--limb', pixels + 'px')
     container.style.setProperty('--cover', String(cover))
+    container.classList.toggle('haloed', cover > 0)
     surface.uniforms.cover = cover
   }
   function report() {
