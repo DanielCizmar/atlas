@@ -15,16 +15,17 @@ flowchart LR
 
 ## Boundaries
 
-| Location under [apps/web/src](../apps/web/src)           | Responsibility                                                                   |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [app](../apps/web/src/app)                               | Routing, page composition and module availability                                |
-| [features/earth](../apps/web/src/features/earth)         | Viewer controls, camera readout, sharing and display quality                     |
-| [scenes/globe](../apps/web/src/scenes/globe)             | Cesium lifecycle, lighting, camera and image loading                             |
-| [features/time](../apps/web/src/features/time)           | Playback, speed, date picker and a draggable UTC ruler                           |
-| [domain/coordinates](../apps/web/src/domain/coordinates) | Formatting and tests independent of React, the DOM and WebGL                     |
-| [domain/astronomy](../apps/web/src/domain/astronomy)     | Sun position from Astronomy Engine, checked against the NOAA equations           |
-| [domain/time](../apps/web/src/domain/time)               | Simulation clock, UTC formatting and ruler ticks, tested with a fake time source |
-| [domain/share](../apps/web/src/domain/share)             | Versioned scene links: encoding, validation and bounds                           |
+| Location under [apps/web/src](../apps/web/src)           | Responsibility                                                                                             |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [app](../apps/web/src/app)                               | Routing, page composition and module availability                                                          |
+| [features/earth](../apps/web/src/features/earth)         | Viewer controls, camera readout, sharing and display quality                                               |
+| [scenes/globe](../apps/web/src/scenes/globe)             | Cesium lifecycle, lighting, camera and image loading                                                       |
+| [features/time](../apps/web/src/features/time)           | Playback, speed, date picker and a draggable UTC ruler                                                     |
+| [domain/coordinates](../apps/web/src/domain/coordinates) | Formatting and tests independent of React, the DOM and WebGL                                               |
+| [domain/astronomy](../apps/web/src/domain/astronomy)     | Sun position from Astronomy Engine, checked against the NOAA equations                                     |
+| [domain/orbit](../apps/web/src/domain/orbit)             | Orbit record validation, SGP4 position, orbit path and ground track, checked against NASA's ISS trajectory |
+| [domain/time](../apps/web/src/domain/time)               | Simulation clock, UTC formatting and ruler ticks, tested with a fake time source                           |
+| [domain/share](../apps/web/src/domain/share)             | Versioned scene links: encoding, validation and bounds                                                     |
 
 ## Rendering decisions
 
@@ -36,6 +37,7 @@ flowchart LR
 - **Scene links.** `/earth?v=1&t=2026-12-21T20:50:12Z&at=48.15,17.11,9000` opens Earth paused at that UTC second, with the camera at 48.15° N, 17.11° E and 9,000 km above the ellipsoid. `t=now` follows the reader's clock instead. A shared view frames the entrance transition, and the query is then removed from the address bar so a reload does not freeze the clock again. Invalid fields fall back to defaults with a notice. Links from a newer `v` are ignored as a whole. While tilt is disabled the camera always looks straight down with north up, so v1 stores no orientation. There are no layers yet, and playback speed is not shared. Clipboard and Web Share need HTTPS or localhost, so the panel always shows the link for manual copying.
 - **Countries.** `scenes/globe/countryHighlight.ts` names and outlines the country under the pointer, or under a tap on touch screens, in HTML and SVG above the canvas. Pointer moves do not redraw the globe, and dragging hides the highlight. `domain/countries` finds the country from simplified outlines and lets small countries react from nearby. Countries too small to outline on screen get a ring. The data loads on the first explorer visit that needs it, and Earth works without it. The choices are stored in `localStorage` as `atlas.countryNames` and `atlas.countryOutlines`.
 - **Startup.** Cesium starts and builds its first tiles behind a hidden surface while the maps download. The menu loads the regional detail first and the water mask after the reveal; a direct visit to `/earth` does the opposite. Maps are decoded with `createImageBitmap`, because WebGL decodes an `<img>` again on the main thread. Cesium uploads a new image one frame after it is set, so the globe is revealed only after the second frame.
+- **Orbits.** `domain/orbit` checks an OMM record and runs SGP4 with satellite.js. Positions are Earth-fixed kilometres and WGS84 degrees, altitude is above the ellipsoid and speed is in the inertial TEME frame. Tests compare one CelesTrak element set with NASA/JSC's own ISS trajectory from four days before its epoch to a week after it: within 25 km in position, almost all along the track and equal to about 3 s of flight, and 0.5 km in distance from Earth's centre. A reboost after the epoch would make it worse, so elements need regular updates.
 - **Failure handling.** The menu loads independently of Cesium. If imagery or WebGL initialization fails, the user can still navigate back from Earth.
 
 ## Menu textures
@@ -89,3 +91,5 @@ The [water mask](../apps/web/public/textures/earth-water.webp) is 4,096 × 2,048
 [Country names and outlines](../apps/web/public/data/countries.json) also come from Natural Earth, from its 1:50m countries, simplified to 0.03°. They follow Natural Earth's view of disputed areas. Rebuild them with [scripts/countries.py](../scripts/countries.py), which lists the shortened names.
 
 Solar System Scope created the [cloud map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_clouds.jpg) and [night map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_nightmap.jpg), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ATLAS adjusts color, contrast and lighting in the globe shader. The menu combines the global maps with [regional crops](#menu-textures) from the original NASA and Solar System Scope files. The global night map is WebP quality 82 at 3,840 × 1,920. The global cloud map is the red channel of the 8K original, resized to 3,840 × 1,920 with Lanczos at WebP quality 60. The cloud and city light crops are converted to grayscale and packed together.
+
+The orbit tests use one ISS element set from [CelesTrak](https://celestrak.org/) and rows of the [ISS trajectory](https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt) that NASA's Johnson Space Center publishes. [satellite.js](https://github.com/shashwatak/satellite-js) runs SGP4 under the MIT license.

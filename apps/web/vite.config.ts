@@ -18,5 +18,7 @@ export default defineConfig({
     }),
   ],
   define: { CESIUM_BASE_URL: JSON.stringify('/cesium/') },
+  // satellite.js includes an unused threaded build whose worker has a top-level await.
+  worker: { format: 'es' },
   server: { watch: { usePolling: process.env.DOCKER_DEV === '1' } },
 })

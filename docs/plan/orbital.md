@@ -22,8 +22,8 @@ Calculate position, speed, altitude, orbit arcs and surface tracks for a UTC ins
 
 **Inputs** — [F23](shared.md#f23-time-machine), GP elements in OMM JSON and satellite.js. TLE is a compatibility input.
 
-- [ ] **v0.3** · Validate the epoch, ID and input units. Propagate with SGP4. Convert TEME to an Earth-fixed frame at the same instant, then to WGS84. Label the frame for speed and the altitude reference.
-- [ ] **v0.3** · Sample an ISS orbit and project its ground track. Split at the antimeridian. Define a usable time window and surface propagation failures.
+- [x] **v0.3** · Validate the epoch, ID and input units. Propagate with SGP4. Convert TEME to an Earth-fixed frame at the same instant, then to WGS84. Label the frame for speed and the altitude reference.
+- [x] **v0.3** · Sample an ISS orbit and project its ground track. Split at the antimeridian. Define a usable time window and surface propagation failures. _The window is seven days either side of the epoch. Outside it, or when SGP4 fails, there is no position; F08 decides how to show that._
 - [ ] **v0.5** · Batch group calculations, reuse samples and move work to a worker if profiling shows main-thread stalls.
 
 **Verify** — Compare a fixed element set and UTC instant against an independent reference with documented tolerances. Test epoch boundaries, invalid records, unit conversions and a 180° crossing.
