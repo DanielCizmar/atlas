@@ -488,6 +488,11 @@ dialog a {
   color: var(--ice);
   border-color: currentColor;
 }
+.controls button[aria-pressed='true']:enabled {
+  color: #04101c;
+  background: var(--ice);
+  border-color: var(--ice);
+}
 .popover {
   position: relative;
 }
@@ -1116,6 +1121,13 @@ time.simulated {
   }
   .module:has(> .timebar.open) .orbit-notes {
     bottom: calc(3vh + 296px);
+  }
+  /* The open time panel pushes notices over the globe. */
+  .module:has(> .timebar.open) .orbit-notes .notice {
+    width: fit-content;
+    padding: 5px 9px;
+    background: rgb(4 12 24 / 0.8);
+    border-radius: 8px;
   }
   .timebar .play {
     width: 42px;

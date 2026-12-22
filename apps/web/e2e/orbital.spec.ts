@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { dragGlobe } from './drag'
 import { formatCoordinates } from '../src/domain/coordinates/format'
 import { parseElements } from '../src/domain/orbit/elements'
 import { stateAt } from '../src/domain/orbit/orbit'
@@ -25,7 +26,13 @@ const seek = async (page: Page, utc: string) => {
   await bar.locator('input[type="datetime-local"]').fill(utc)
 }
 
-test.beforeEach(({ page }) => page.clock.setFixedTime(now))
+// Cesium times drags with the browser's clock, so a frozen one keeps the globe turning forever.
+const runningClock = { tag: '@running-clock' }
+test.beforeEach(({ page }, { tags }) =>
+  tags.includes(runningClock.tag)
+    ? page.clock.install({ time: now })
+    : page.clock.setFixedTime(now),
+)
 
 test('follows the ISS from the menu on the same canvas', async ({ page }) => {
   await serveSnapshot(page)
@@ -68,18 +75,71 @@ test('follows the ISS from the menu on the same canvas', async ({ page }) => {
   expect(requests).toHaveLength(1)
 })
 
-test('moves the ISS with the clock and finds it again', async ({ page }) => {
+const follow = (page: Page) => page.getByRole('button', { name: 'Follow the ISS' })
+const fromCentre = async (page: Page) => {
+  const { width, height } = page.viewportSize()!
+  // Nothing to measure while Earth hides the marker.
+  const box = await page.locator('.satellite').boundingBox()
+  return box ? Math.hypot(box.x - width / 2, box.y - height / 2) : Infinity
+}
+
+test('follows the ISS through time until the globe is dragged', async ({ page }) => {
   await serveSnapshot(page)
   await page.goto('/orbital')
   const position = page.locator('.readout .micro')
+  const marker = page.locator('.satellite')
   await expect(position).toHaveText(coordinates(now))
-  // Half a revolution later the station is behind Earth.
+  await expect(follow(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+  // Half a revolution later the station is on the other side of Earth.
   await seek(page, '2026-12-22T18:46')
   await expect(position).toHaveText(coordinates(Date.parse('2026-12-22T18:46:00Z')))
-  const marker = page.locator('.satellite')
-  await expect(marker).not.toHaveClass(/visible/)
-  await page.getByRole('button', { name: 'Center on the ISS' }).click()
   await expect(marker).toHaveClass(/visible/)
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect(follow(page)).toHaveAttribute('aria-pressed', 'true')
+
+  await dragGlobe(page, 70, 40)
+  await expect(follow(page)).toHaveAttribute('aria-pressed', 'false')
+  await seek(page, '2026-12-22T19:32')
+  await expect(marker).not.toHaveClass(/visible/)
+  await follow(page).click()
+  await expect(marker).toHaveClass(/visible/)
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+})
+
+test('leaves no camera lock behind and respects reduced motion', runningClock, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await serveSnapshot(page)
+  await page.goto('/orbital')
+  await expect(page.locator('.satellite')).toHaveClass(/visible/)
+  await seek(page, '2026-12-22T18:46')
+  await expect.poll(() => fromCentre(page), { timeout: 1000 }).toBeLessThan(5)
+  await page.getByRole('link', { name: 'Modules' }).click()
+  await page.getByRole('link', { name: 'Earth' }).click()
+  const origin = page.getByText('27.00° N / 28.00° E')
+  await expect(origin).toBeVisible()
+  await dragGlobe(page, 70, 40)
+  await expect(origin).toBeHidden()
+  // Following starts again on the next visit.
+  await page.goBack()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/orbital$/)
+  await expect(follow(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+})
+
+test('pauses following at high clock speeds', async ({ page, isMobile }) => {
+  await serveSnapshot(page)
+  await page.goto('/orbital')
+  await expect(page.locator('.satellite')).toHaveClass(/visible/)
+  if (isMobile) await page.getByRole('button', { name: 'Time controls' }).click()
+  await page.getByRole('radio', { name: '1 h', exact: true }).check()
+  const note = page.getByText('The camera follows the ISS at up to 1 min per second.')
+  await expect(note).toBeVisible()
+  await page.getByRole('radio', { name: '1 min', exact: true }).check()
+  await expect(note).toBeHidden()
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
 })
 
 test('explains times without a reliable position', async ({ page, isMobile }) => {
@@ -95,7 +155,7 @@ test('explains times without a reliable position', async ({ page, isMobile }) =>
     'The ISS position is known only from 15 Dec, 09:56 UTC to 29 Dec, 09:56 UTC.',
   )
   await expect(page.locator('.satellite')).not.toHaveClass(/visible/)
-  await expect(page.getByRole('button', { name: 'Center on the ISS' })).toBeDisabled()
+  await expect(follow(page)).toBeDisabled()
   if (isMobile) await page.getByRole('button', { name: 'Time controls' }).click()
   await page.getByRole('button', { name: 'Return to now' }).click()
   await expect(page.locator('.satellite')).toHaveClass(/visible/)

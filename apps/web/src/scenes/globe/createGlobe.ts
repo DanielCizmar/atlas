@@ -34,11 +34,15 @@ const menuSun: Direction = (() => {
   return [x / length, y / length, z / length]
 })()
 
+const flightTime = 1450
+const ease = (t: number) => t * t * t * (10 + t * (-15 + 6 * t))
+const wrapDegrees = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180
+
+/** A satellite that moves further than this between frames has jumped in time. In degrees. */
+const jump = 2
+
 /** Recompute the Sun after this much simulated time, about 0.04 degrees of rotation. */
 const sunInterval = 10_000
-
-/** Where to point the camera. Without an altitude, the whole globe fits the view. */
-export type Framing = Omit<EarthView, 'altitude'> & Partial<EarthView>
 
 /** `auto` adapts to the device. `low` drops supersampling and the explorer's water and air effects. */
 export type Quality = 'auto' | 'low' | 'high'
@@ -129,7 +133,7 @@ export async function createGlobe(
   let stopAnimation: (() => void) | undefined
   let quality: Quality = 'auto'
   // A shared view replaces the explorer's default framing for the next entrance only.
-  let target: Framing | undefined
+  let target: EarthView | undefined
 
   // The explorer lights Earth for the clock's instant. The menu keeps its art direction, and
   // transitions turn the light between the two along a great circle.
@@ -257,35 +261,41 @@ export async function createGlobe(
       : Math.min(w * 0.49, h * 0.73)
     const shared = preview ? undefined : target
     target = undefined
-    const targetRadius = shared?.altitude
+    const targetRadius = shared
       ? radiusAt(shared.altitude * 1000)
       : preview
         ? previewRadius
         : Math.min(w, h) * 0.37
-    const endLon = shared?.longitude ?? (preview ? (mobile.matches ? 12 : -13) : 28)
-    const endLat = shared?.latitude ?? (preview ? (mobile.matches ? 60 : 39) : 27)
+    // A followed satellite keeps moving during the flight, so its end is looked up every frame.
+    const moving = !preview && !shared && Boolean(onRelease)
+    let end = (moving && orbit.position()) || {
+      longitude: shared?.longitude ?? (preview ? (mobile.matches ? 12 : -13) : 28),
+      latitude: shared?.latitude ?? (preview ? (mobile.matches ? 60 : 39) : 27),
+    }
+    const chase = moving && Boolean(orbit.position())
     const start = camera.positionCartographic
     const deltaLon = CesiumMath.toDegrees(
-      CesiumMath.negativePiToPi(start.longitude - CesiumMath.toRadians(endLon)),
+      CesiumMath.negativePiToPi(start.longitude - CesiumMath.toRadians(end.longitude)),
     )
-    const deltaLat = CesiumMath.toDegrees(start.latitude) - endLat
+    const deltaLat = CesiumMath.toDegrees(start.latitude) - end.latitude
     const fromCover = cover
     const fromRadius = radiusAt(start.height)
     const startTime = performance.now()
-    const duration = animate && !motion.matches ? 1450 : 0
+    const duration = animate && !motion.matches ? flightTime : 0
     // Update the projection and atmospheric glow before the same Cesium render.
     function draw() {
       const now = performance.now()
       const t = duration ? CesiumMath.clamp((now - startTime) / duration, 0, 1) : 1
-      const eased = t * t * t * (10 + t * (-15 + 6 * t))
+      const eased = ease(t)
+      if (chase) end = orbit.position() ?? end
       cover = CesiumMath.lerp(fromCover, preview ? 1 : 0, eased)
       const pixels = CesiumMath.lerp(fromRadius, targetRadius, eased)
       layout(pixels, previewRadius)
       updateSun()
       camera.setView({
         destination: Cartesian3.fromDegrees(
-          endLon + deltaLon * (1 - eased),
-          endLat + deltaLat * (1 - eased),
+          end.longitude + deltaLon * (1 - eased),
+          end.latitude + deltaLat * (1 - eased),
           heightAt(pixels),
         ),
       })
@@ -301,7 +311,93 @@ export async function createGlobe(
     if (duration) stopAnimation = scene.preUpdate.addEventListener(draw)
     draw()
   }
-  camera.moveEnd.addEventListener(report)
+  // Cesium's moveEnd can stay silent when nothing else redraws the scene, such as while time is
+  // paused. Report once the camera has rested for a few frames instead.
+  const lastSeen = Cartesian3.clone(camera.positionWC)
+  let restingFrames = Infinity
+  const stopReporting = scene.preUpdate.addEventListener(() => {
+    if (!Cartesian3.equals(camera.positionWC, lastSeen)) {
+      Cartesian3.clone(camera.positionWC, lastSeen)
+      restingFrames = 0
+    } else if (++restingFrames === 5) report()
+  })
+
+  // Following keeps the camera above the satellite at the height the user chose. Set while on.
+  let onRelease: (() => void) | undefined
+  let followedAt: { latitude: number; longitude: number } | undefined
+  /** What is left of the distance to the satellite when following started or time jumped. */
+  let offset: { latitude: number; longitude: number; start: number } | undefined
+  function follow() {
+    const at = onRelease && !preview && !stopAnimation ? orbit.position() : undefined
+    if (!at) {
+      followedAt = undefined
+      return
+    }
+    const { latitude, longitude, height } = camera.positionCartographic
+    const from = {
+      latitude: CesiumMath.toDegrees(latitude),
+      longitude: CesiumMath.toDegrees(longitude),
+    }
+    const jumped =
+      !followedAt ||
+      Math.abs(at.latitude - followedAt.latitude) > jump ||
+      Math.abs(wrapDegrees(at.longitude - followedAt.longitude)) > jump
+    if (jumped)
+      offset = motion.matches
+        ? undefined
+        : {
+            latitude: from.latitude - at.latitude,
+            longitude: wrapDegrees(from.longitude - at.longitude),
+            start: performance.now(),
+          }
+    followedAt = at
+    let left = 0
+    if (offset) {
+      left = 1 - ease(Math.min(1, (performance.now() - offset.start) / flightTime))
+      if (left === 0) offset = undefined
+    }
+    const to = {
+      latitude: at.latitude + (offset?.latitude ?? 0) * left,
+      longitude: at.longitude + (offset?.longitude ?? 0) * left,
+    }
+    if (
+      Math.abs(to.latitude - from.latitude) < 1e-6 &&
+      Math.abs(wrapDegrees(to.longitude - from.longitude)) < 1e-6
+    )
+      return
+    camera.setView({ destination: Cartesian3.fromDegrees(to.longitude, to.latitude, height) })
+    scene.requestRender()
+  }
+  // After the orbit layer's own update, so both use the same position.
+  const stopFollowing = scene.preUpdate.addEventListener(follow)
+  /** Lands on the satellite when following starts during a flight or before the first frame. */
+  function redirect() {
+    if (preview === false && onRelease && orbit.position() && (stopAnimation || !revealed))
+      compose(revealed)
+  }
+
+  // Dragging takes the camera back. Scrolling, pinching and taps do not.
+  const input = new AbortController()
+  let press: { x: number; y: number } | undefined
+  widget.canvas.addEventListener(
+    'pointerdown',
+    (event) => {
+      press = event.isPrimary ? { x: event.clientX, y: event.clientY } : undefined
+    },
+    { signal: input.signal },
+  )
+  widget.canvas.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!press || !event.buttons || !controls.enableInputs) return
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return
+      press = undefined
+      const released = onRelease
+      onRelease = offset = undefined
+      released?.()
+    },
+    { signal: input.signal },
+  )
   function resize() {
     const pixels = container.clientWidth * container.clientHeight
     const budget = (mobile.matches ? 2_000_000 : 4_200_000) * (quality === 'high' ? 1.6 : 1)
@@ -322,6 +418,9 @@ export async function createGlobe(
     signal.removeEventListener('abort', destroy)
     stopAnimation?.()
     stopSun()
+    stopFollowing()
+    stopReporting()
+    input.abort()
     countries.destroy()
     orbit.destroy()
     observer.disconnect()
@@ -370,13 +469,23 @@ export async function createGlobe(
       }
     },
     /** Frames the next entrance to the explorer on a view, or moves there now. */
-    goTo(view: Framing) {
+    goTo(view: EarthView) {
       target = view
       if (preview === false) compose(revealed)
     },
     /** Shows a satellite with its orbit and ground track. `fast` keeps only the orbit. */
     showSatellite(elements: Elements | null, fast: boolean) {
       orbit.show(elements, fast)
+      redirect()
+    },
+    /**
+     * Keeps the camera above the satellite until the user drags the globe, which calls `released`.
+     * Pass nothing to stop.
+     */
+    follow(released?: () => void) {
+      onRelease = released
+      if (!released) offset = undefined
+      redirect()
     },
     /** Which of the satellite's lines to draw. The ground track includes its clock times. */
     showLines(shown: { orbit: boolean; track: boolean }) {

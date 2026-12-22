@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { dragGlobe } from './drag'
 
 test('reveals the menu globe with its surface already drawn', async ({ page, isMobile }) => {
   const detailRequests: string[] = []
@@ -123,13 +124,7 @@ test('opens Earth, reuses the canvas and loads its assets locally', async ({ pag
   await expect(page).toHaveURL(/\/earth$/)
   const origin = page.getByText('27.00° N / 28.00° E')
   await expect(origin).toBeVisible()
-  const viewport = page.viewportSize()!
-  const x = viewport.width / 2
-  const y = viewport.height / 2
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.move(x + 80, y + 30, { steps: 10 })
-  await page.mouse.up()
+  await dragGlobe(page, 80, 30)
   await expect(origin).toBeHidden()
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await page.getByRole('button', { name: 'Reset view' }).click()

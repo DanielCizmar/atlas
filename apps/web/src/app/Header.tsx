@@ -64,7 +64,8 @@ export function Header() {
         </p>
         <p>
           The ISS position is calculated, not measured live. It is usually within a few seconds of
-          flight. Altitude is above the WGS84 ellipsoid. Speed leaves out Earth's rotation.
+          flight. Altitude is above the WGS84 ellipsoid. Speed leaves out Earth's rotation. The
+          camera follows the ISS until you drag the globe.
         </p>
         <p>Country names and disputed areas follow Natural Earth.</p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">

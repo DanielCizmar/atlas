@@ -68,10 +68,11 @@ export function createOrbitLayer(
   let wanted = { orbit: true, track: true }
   let shown = NaN
   let position: Cartesian3 | undefined
+  let below: { latitude: number; longitude: number } | undefined
   const marks: { element: HTMLElement; position?: Cartesian3 }[] = []
 
   function hideAll() {
-    position = undefined
+    position = below = undefined
     for (const mark of marks) mark.position = undefined
     lines.show = false
   }
@@ -95,6 +96,7 @@ export function createOrbitLayer(
     // At a day per second the satellite would jump across the globe on every frame.
     track.show = wanted.track && !blurred
     position = blurred ? undefined : metres(state.position)
+    below = state
     if (!track.show) {
       for (const mark of marks) mark.position = undefined
       return
@@ -115,8 +117,8 @@ export function createOrbitLayer(
       at < utc + period - firstMark;
       at += markEvery
     ) {
-      const below = stateAt(elements, at)
-      if (!below) break
+      const passed = stateAt(elements, at)
+      if (!passed) break
       let mark = marks[index++]
       if (!mark) {
         mark = { element: document.createElement('span') }
@@ -125,7 +127,7 @@ export function createOrbitLayer(
         overlay.append(mark.element)
         marks.push(mark)
       }
-      mark.position = Cartesian3.fromDegrees(below.longitude, below.latitude, 2000)
+      mark.position = Cartesian3.fromDegrees(passed.longitude, passed.latitude, 2000)
       const text = new Date(at).toISOString().slice(11, 16)
       const label = mark.element.firstElementChild!
       if (label.textContent !== text) label.textContent = text
@@ -133,7 +135,7 @@ export function createOrbitLayer(
     for (const mark of marks.slice(index)) mark.position = undefined
   }
 
-  const stopUpdates = scene.preUpdate.addEventListener(() => {
+  function update() {
     if (!elements) return
     const utc = now()
     // Redraw once the satellite has moved about a third of a pixel, at 7.7 km/s.
@@ -141,7 +143,8 @@ export function createOrbitLayer(
     shown = utc
     calculate(utc)
     scene.requestRender()
-  })
+  }
+  const stopUpdates = scene.preUpdate.addEventListener(update)
 
   const occluder = new EllipsoidalOccluder(scene.ellipsoid, new Cartesian3(1e9, 0, 0))
   function place(element: HTMLElement, at: Cartesian3 | undefined) {
@@ -166,9 +169,12 @@ export function createOrbitLayer(
       blurred = fast
       shown = NaN
       overlay.hidden = !next
-      if (!next) hideAll()
+      if (next) update()
+      else hideAll()
       scene.requestRender()
     },
+    /** The drawn position in WGS84 degrees, so a camera and the marker move together. */
+    position: () => below,
     setLines(next: { orbit: boolean; track: boolean }) {
       wanted = next
       // Calculate again before the next frame.

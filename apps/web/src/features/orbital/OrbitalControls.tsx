@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useClock } from '../../app/clock'
 import { countries, groundTrackLine, orbitLine, useSwitch } from '../../app/settings'
 import { formatCoordinates } from '../../domain/coordinates/format'
@@ -17,6 +18,9 @@ const toggles = [
   ['Country borders', countries.orbital.outlines],
 ] as const
 
+/** Clock speed up to which following is comfortable. Beyond it Earth would spin past. */
+const FOLLOW_RATE = 60
+
 interface Props {
   globe: Globe | null
   station: Station | undefined
@@ -28,6 +32,14 @@ export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
   const { state: clockState, utc } = useClock()
   const orbit = useSwitch(orbitLine)
   const track = useSwitch(groundTrackLine)
+  const [following, setFollowing] = useState(true)
+  const tooFast = clockState.rate > FOLLOW_RATE && !clockState.paused
+  const active = following && !tooFast
+  useEffect(() => {
+    if (!globe || !active) return
+    globe.follow(() => setFollowing(false))
+    return () => globe.follow()
+  }, [globe, active])
   const elements = station?.elements
   const state = elements && stateAt(elements, utc)
   return (
@@ -35,10 +47,9 @@ export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
       globe={globe}
       label="Orbital viewer"
       toggles={toggles}
-      centerLabel="Center on the ISS"
-      onCenter={
-        state && (() => globe?.goTo({ latitude: state.latitude, longitude: state.longitude }))
-      }
+      centerLabel="Follow the ISS"
+      centered={following}
+      onCenter={state && (() => setFollowing(!following))}
       readout={
         <>
           <h1>ISS</h1>
@@ -88,6 +99,9 @@ export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
                 <p className="notice">
                   The orbital data is far from this time, so the position is less accurate.
                 </p>
+              )}
+              {state && following && tooFast && (
+                <p className="notice">The camera follows the ISS at up to 1 min per second.</p>
               )}
               {elements && !state && (
                 <p className="notice">

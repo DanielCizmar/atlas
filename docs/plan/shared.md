@@ -21,7 +21,7 @@ Move smoothly between external viewpoints while keeping the user in control.
 
 **Inputs** — Existing globe camera and [F09](orbital.md#f09-orbital-mechanics) for the first moving target.
 
-- [ ] **v0.3** · Generalize the current menu transition into a cancellable flight to the ISS. Reuse the globe and time, resolve the moving endpoint and return manual controls on interruption.
+- [x] **v0.3** · Generalize the current menu transition into a cancellable flight to the ISS. Reuse the globe and time, resolve the moving endpoint and return manual controls on interruption. _The camera then follows the ISS from above until the user drags the globe. Zooming keeps following. Above 1 minute per second following pauses, because Earth would spin past._
 - [ ] **v0.5** · Expose reusable external follow and transition actions for satellite groups and Sky targets. Aircraft follow comes after 1.0.
 - [ ] **v0.6** · Coordinate transitions across scenes and scales. Fall back to an immediate cut for reduced motion or a safe view when a target disappears.
 

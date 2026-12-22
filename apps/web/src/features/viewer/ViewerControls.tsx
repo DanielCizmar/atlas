@@ -9,6 +9,8 @@ interface Props {
   globe: Globe | null
   label: string
   centerLabel: string
+  /** For a button that switches following on and off. */
+  centered?: boolean
   /** Unavailable while undefined. */
   onCenter: (() => void) | undefined
   readout: ReactNode
@@ -22,6 +24,7 @@ export function ViewerControls({
   globe,
   label,
   centerLabel,
+  centered,
   onCenter,
   readout,
   toggles,
@@ -40,7 +43,12 @@ export function ViewerControls({
         <button aria-label="Zoom out" disabled={!globe} onClick={() => globe?.zoom(false)}>
           <Minus />
         </button>
-        <button aria-label={centerLabel} disabled={!globe || !onCenter} onClick={onCenter}>
+        <button
+          aria-label={centerLabel}
+          aria-pressed={centered}
+          disabled={!globe || !onCenter}
+          onClick={onCenter}
+        >
           <LocateFixed />
         </button>
         {children}

@@ -4,7 +4,6 @@ import { GlobeView } from '../scenes/globe/GlobeView'
 import type { Globe } from '../scenes/globe/createGlobe'
 import { OrbitalControls } from '../features/orbital/OrbitalControls'
 import { useStation } from '../features/orbital/useStation'
-import { stateAt } from '../domain/orbit/orbit'
 import { EarthControls } from '../features/earth/EarthControls'
 import { Menu } from './Menu'
 import { Header } from './Header'
@@ -32,11 +31,6 @@ export function App() {
   const fast = rate === 86_400 && !paused
   useEffect(() => globe?.showSatellite(satellite, fast), [globe, satellite, fast])
   useEffect(() => globe?.showLines({ orbit, track }), [globe, orbit, track])
-  // Also before the preview effect. Frames the satellite once per visit.
-  useEffect(() => {
-    const state = satellite && stateAt(satellite, clock.now())
-    if (state) globe?.goTo({ latitude: state.latitude, longitude: state.longitude })
-  }, [globe, satellite])
   useEffect(() => globe?.setQuality(quality), [globe, quality])
   useEffect(() => globe?.showCountries({ names, outlines }), [globe, names, outlines])
   useEffect(() => {
