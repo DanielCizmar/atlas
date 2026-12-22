@@ -4,7 +4,7 @@ ATLAS is a browser-based 3D observatory for exploring Earth and space, simulatin
 
 **Current state · v0.1 complete.** The menu at `/` and Earth at `/earth` work locally, checked on desktop, mobile emulation and a Galaxy S24 in Chrome. The clock shows UTC. Lighting, clouds and city lights are illustrative. No deployment, data snapshot or server exists yet.
 
-**Next work.** v0.2 is in progress. [F23 Time Machine](docs/plan/shared.md#f23-time-machine), [F02 Day & Night](docs/plan/earth.md#f02-day--night), [F01 quality](docs/plan/earth.md#f01-realistic-earth) and [F29 Earth links](docs/plan/shared.md#f29-scene-sharing) are done; F01 and F29 still need a check on a physical phone. The menu lists Earth and Orbital as the next planned module. Continue by measuring the startup budget. Keep the existing menu framing, stable first render and reversible transition.
+**Next work.** v0.2 is in progress. [F23 Time Machine](docs/plan/shared.md#f23-time-machine), [F02 Day & Night](docs/plan/earth.md#f02-day--night), [F01 quality](docs/plan/earth.md#f01-realistic-earth) and [F29 Earth links](docs/plan/shared.md#f29-scene-sharing) are done, including country names and outlines on Earth; F01 and F29 still need a check on a physical phone. The menu lists Earth and Orbital as the next planned module. Continue by measuring the startup budget. Keep the existing menu framing, stable first render and reversible transition.
 
 ## How to use this plan
 
@@ -71,7 +71,7 @@ Keep a €0 hosting and data target. Develop and test with Docker on the local n
 Excluded unless scope changes:
 
 - Historical replay and continuous traffic collection (F24), measurement tools (F27) and object comparison (F28).
-- Live cloud cover, detailed terrain, buildings, borders, city and time-zone map layers.
+- Live cloud cover, detailed terrain, buildings, borders, city and time-zone map layers. The name and outline of the country under the pointer are in scope.
 - Cockpits, onboard satellite or ISS views, satellite coverage maps, What If Mode, Invisible Earth and Multiverse View.
 - Cosmic Photographer, photo editing or artistic render exports, Discovery Passport, soundtracks, ambient audio, Ambient Display and live wallpaper.
 - Favorites, event notifications, accounts, AI integrations, native apps, PWA, Raspberry Pi hosting and paid services.

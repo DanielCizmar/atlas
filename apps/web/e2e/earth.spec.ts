@@ -179,7 +179,7 @@ test('lights Earth for the selected time', async ({ page }) => {
 test('remembers the display quality between visits', async ({ page }) => {
   await page.goto('/earth')
   await expect(page.locator('.surface.rendered canvas')).toBeVisible()
-  const toggle = page.getByRole('button', { name: 'Display quality' })
+  const toggle = page.getByRole('button', { name: 'Display' })
   await toggle.click()
   await page.getByRole('radio', { name: /Low/ }).check()
   await page.keyboard.press('Escape')
@@ -187,8 +187,64 @@ test('remembers the display quality between visits', async ({ page }) => {
   await expect(toggle).toBeFocused()
   await page.reload()
   await expect(page.locator('.surface.rendered canvas')).toBeVisible()
-  await page.getByRole('button', { name: 'Display quality' }).click()
+  await page.getByRole('button', { name: 'Display' }).click()
   await expect(page.getByRole('radio', { name: /Low/ })).toBeChecked()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('names and outlines the country under the pointer or a tap', async ({ page, isMobile }) => {
+  const loaded = page.waitForResponse('**/data/countries.json')
+  await page.goto('/earth?v=1&at=27,28,20000')
+  await expect(page.locator('.surface.rendered canvas')).toBeVisible()
+  await loaded
+  const name = page.locator('.country-name')
+  const outline = page.locator('.country-outline')
+  await expect(name).toHaveCSS('opacity', '0')
+  const { width, height } = page.viewportSize()!
+  const point = (x: number, y: number) =>
+    isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y)
+  await point(width / 2, height / 2)
+  await expect(name).toHaveText('Egypt')
+  await expect(name).toHaveCSS('opacity', '1')
+  await expect(outline).toHaveCSS('opacity', '1')
+  // Space beside the globe has no name.
+  await point(width / 2, isMobile ? 240 : 20)
+  await expect(name).toHaveCSS('opacity', '0')
+  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByRole('checkbox', { name: 'Country names' }).uncheck()
+  await page.keyboard.press('Escape')
+  await point(width / 2, height / 2)
+  await expect(outline).toHaveCSS('opacity', '1')
+  await expect(name).toHaveCSS('opacity', '0')
+  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByRole('checkbox', { name: 'Country borders' }).uncheck()
+  await expect(outline).toHaveCSS('opacity', '0')
+  await page.reload()
+  await page.getByRole('button', { name: 'Display' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Country names' })).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Country borders' })).not.toBeChecked()
+})
+
+test('finds a tiny country from beside it', async ({ page, isMobile }) => {
+  const loaded = page.waitForResponse('**/data/countries.json')
+  await page.goto('/earth?v=1&at=41.9,12.45,1500')
+  await expect(page.locator('.surface.rendered canvas')).toBeVisible()
+  await loaded
+  const { width, height } = page.viewportSize()!
+  const [x, y] = [width / 2 + 9, height / 2 - 6]
+  if (isMobile) await page.touchscreen.tap(x, y)
+  else await page.mouse.move(x, y)
+  await expect(page.locator('.country-name')).toHaveText('Vatican City')
+  await expect(page.locator('.country-outline')).toHaveCSS('opacity', '1')
+})
+
+test('keeps Earth usable without the country names', async ({ page }) => {
+  await page.route('**/data/countries.json', (route) => route.abort())
+  const failed = page.waitForEvent('requestfailed')
+  await page.goto('/earth')
+  await failed
+  await expect(page.locator('.surface.rendered canvas')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeEnabled()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 

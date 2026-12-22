@@ -12,8 +12,9 @@ Improve the existing globe without changing the menu framing or interrupting nav
 
 - [x] **v0.1** · One Cesium canvas, local day/night/cloud textures, density-aware rendering, drag, zoom, reset and a camera readout are in place.
 - [x] **v0.2** · Tune atmospheric scattering, ocean color and glints. Use a water mask so highlights stay off land. Expose lower-cost resolution and effect settings.
+- [x] **v0.2** · Name and outline the country under the pointer, or under a tap on touch screens. Small countries react from nearby. Names and outlines turn off separately. A permanent border layer and cities stay out of scope.
 
-**Verify** — Compare the same coastal view at two quality levels. Check the first visible frame, missing detail maps, repeated menu returns and camera responsiveness on desktop and a physical phone.
+**Verify** — Compare the same coastal view at two quality levels. Check the first visible frame, missing detail maps, missing country names, repeated menu returns and camera responsiveness on desktop and a physical phone.
 
 ## F02 Day & Night
 

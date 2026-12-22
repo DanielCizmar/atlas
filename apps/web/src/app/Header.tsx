@@ -62,6 +62,7 @@ export function Header() {
           are static images. The clock shows the selected time in UTC. Earth's controls pause, speed
           up or change it.
         </p>
+        <p>Country names and disputed areas follow Natural Earth.</p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
           NASA Blue Marble <ArrowUpRight />
         </a>
@@ -70,6 +71,9 @@ export function Header() {
         </a>
         <a href="https://creativecommons.org/licenses/by/4.0/">
           CC BY 4.0 · Color and lighting adjusted <ArrowUpRight />
+        </a>
+        <a href="https://www.naturalearthdata.com/">
+          Coastlines and country names · Natural Earth <ArrowUpRight />
         </a>
         <a href="https://github.com/DanielCizmar/atlas">
           Project on GitHub <ArrowUpRight />

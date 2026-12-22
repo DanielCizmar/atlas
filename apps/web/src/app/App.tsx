@@ -6,7 +6,7 @@ import { EarthControls } from '../features/earth/EarthControls'
 import { Menu } from './Menu'
 import { Header } from './Header'
 import { clock } from './clock'
-import { useQuality } from './settings'
+import { useCountryNames, useCountryOutlines, useQuality } from './settings'
 import { useEarthLink } from './link'
 
 export function App() {
@@ -15,9 +15,12 @@ export function App() {
   const [globe, setGlobe] = useState<Globe | null>(null)
   const [position, setPosition] = useState('')
   const quality = useQuality()
+  const names = useCountryNames()
+  const outlines = useCountryOutlines()
   // Before the preview effect, so a shared view frames the first entrance.
   const notice = useEarthLink(globe)
   useEffect(() => globe?.setQuality(quality), [globe, quality])
+  useEffect(() => globe?.showCountries({ names, outlines }), [globe, names, outlines])
   useEffect(() => {
     document.title = preview ? 'ATLAS · Digital Observatory' : 'Earth · ATLAS'
     globe?.setPreview(preview)

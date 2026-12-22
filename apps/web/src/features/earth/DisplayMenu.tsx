@@ -1,5 +1,12 @@
 import { SlidersHorizontal } from 'lucide-react'
-import { setQuality, useQuality } from '../../app/settings'
+import {
+  setCountryNames,
+  setCountryOutlines,
+  setQuality,
+  useCountryNames,
+  useCountryOutlines,
+  useQuality,
+} from '../../app/settings'
 import type { Quality } from '../../scenes/globe/createGlobe'
 import { Popover } from './Popover'
 
@@ -9,12 +16,32 @@ const options: readonly [Quality, string, string][] = [
   ['high', 'High', 'Sharpest, uses more power'],
 ]
 
-export function QualityMenu() {
+export function DisplayMenu() {
   const quality = useQuality()
+  const names = useCountryNames()
+  const outlines = useCountryOutlines()
   return (
-    <Popover label="Display quality" icon={<SlidersHorizontal />}>
+    <Popover label="Display" icon={<SlidersHorizontal />}>
+      <div className="display-toggles">
+        <label>
+          Country names
+          <input
+            type="checkbox"
+            checked={names}
+            onChange={(event) => setCountryNames(event.target.checked)}
+          />
+        </label>
+        <label>
+          Country borders
+          <input
+            type="checkbox"
+            checked={outlines}
+            onChange={(event) => setCountryOutlines(event.target.checked)}
+          />
+        </label>
+      </div>
       <fieldset className="quality-options">
-        <legend>Display quality</legend>
+        <legend>Quality</legend>
         {options.map(([value, label, hint]) => (
           <label key={value}>
             <input

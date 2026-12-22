@@ -11,6 +11,7 @@ import {
 import { blendDirections, sunDirection, type Direction } from '../../domain/astronomy/sun'
 import { formatCoordinates } from '../../domain/coordinates/format'
 import type { EarthView } from '../../domain/share/link'
+import { createCountryHighlight } from './countryHighlight'
 import source from './earth.glsl?raw'
 
 async function loadMap(file: string) {
@@ -149,6 +150,12 @@ export async function createGlobe(
   const heightAt = (pixels: number) => radius * (Math.hypot(1, distanceScale() / pixels) - 1)
   const radiusAt = (height: number) => distanceScale() / Math.sqrt((1 + height / radius) ** 2 - 1)
 
+  const countries = createCountryHighlight(
+    container,
+    scene,
+    () => CesiumMath.toRadians(radius) * (distanceScale() / camera.positionCartographic.height),
+  )
+
   function layout(pixels: number, previewRadius: number) {
     const { clientWidth: w, clientHeight: h } = container
     const x = mobile.matches ? 0 : w * 0.52 - previewRadius - w / 2
@@ -170,6 +177,7 @@ export async function createGlobe(
     stopAnimation?.()
     stopAnimation = undefined
     controls.enableInputs = false
+    countries.setActive(false)
     const { clientWidth: w, clientHeight: h } = container
     if (!w || !h) return
     const previewRadius = mobile.matches
@@ -214,6 +222,7 @@ export async function createGlobe(
         stopAnimation?.()
         stopAnimation = undefined
         controls.enableInputs = !preview
+        countries.setActive(!preview)
         report()
       }
     }
@@ -242,6 +251,7 @@ export async function createGlobe(
     () => {
       stopAnimation?.()
       stopSun()
+      countries.destroy()
       observer.disconnect()
       container.classList.remove('rendered')
       widget.destroy()
@@ -267,6 +277,10 @@ export async function createGlobe(
     goTo(view: EarthView) {
       target = view
       if (preview === false) compose(!motion.matches)
+    },
+    /** What to show for the country under the pointer. */
+    showCountries(shown: { names: boolean; outlines: boolean }) {
+      countries.show(shown)
     },
     setQuality(next: Quality) {
       if (next === quality) return

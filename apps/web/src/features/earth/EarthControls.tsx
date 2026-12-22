@@ -2,7 +2,7 @@ import { ArrowLeft, LocateFixed, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Globe } from '../../scenes/globe/createGlobe'
 import { TimeControls } from '../time/TimeControls'
-import { QualityMenu } from './QualityMenu'
+import { DisplayMenu } from './DisplayMenu'
 import { ShareMenu } from './ShareMenu'
 
 interface Props {
@@ -38,7 +38,7 @@ export function EarthControls({ globe, position, notice }: Props) {
           <LocateFixed />
         </button>
         <ShareMenu globe={globe} />
-        <QualityMenu />
+        <DisplayMenu />
       </div>
       <TimeControls />
     </section>
