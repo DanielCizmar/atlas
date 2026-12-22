@@ -14,11 +14,15 @@ import type { EarthView } from '../../domain/share/link'
 import { createCountryHighlight } from './countryHighlight'
 import source from './earth.glsl?raw'
 
+// WebGL decodes an <img> again on the main thread while uploading it, which blocks a phone for
+// about a second. A bitmap is decoded once, off the main thread. WebGL cannot flip it, so flip here.
 async function loadMap(file: string) {
-  const image = new Image()
-  image.src = '/textures/' + file
-  await image.decode()
-  return image
+  const response = await fetch('/textures/' + file)
+  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`)
+  return createImageBitmap(await response.blob(), {
+    imageOrientation: 'flipY',
+    premultiplyAlpha: 'none',
+  })
 }
 
 // Fixed art direction for the menu cover, in Earth-fixed coordinates.
@@ -37,6 +41,7 @@ export type Quality = 'auto' | 'low' | 'high'
 export async function createGlobe(
   container: HTMLElement,
   signal: AbortSignal,
+  startInMenu: boolean,
   now: () => number,
   onPosition: (position: string) => void,
   onError: () => void,
@@ -45,17 +50,18 @@ export async function createGlobe(
   // Avoid allocating two extra GPU textures on small or memory-limited devices.
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   const highDetail = !mobile.matches && (memory === undefined || memory > 4)
-  const [dayMap, nightMap, cloudMap, waterMap, detail] = await Promise.all([
-    loadMap('earth.jpg'),
-    loadMap('earth-night.jpg'),
-    loadMap('clouds.jpg'),
-    // Optional: without it the shader estimates water from the day map.
-    loadMap('earth-water.webp').catch(() => null),
-    highDetail
-      ? Promise.all([loadMap('cover-land.webp'), loadMap('cover-masks.webp')]).catch(() => null)
-      : null,
+  const loadDetail = () => Promise.all([loadMap('cover-land.webp'), loadMap('cover-masks.webp')])
+  // Download while Cesium starts. The menu needs the regional detail for its first frame and
+  // the explorer needs the water mask, so the other one waits until Earth is visible.
+  const globalMaps = Promise.all([
+    loadMap('earth.webp'),
+    loadMap('earth-night.webp'),
+    loadMap('clouds.webp'),
   ])
-  if (signal.aborted) return
+  const firstDetail = startInMenu && highDetail ? loadDetail().catch(() => null) : null
+  const firstWater = startInMenu ? null : loadMap('earth-water.webp').catch(() => null)
+  // Handled below. Avoids an unhandled rejection if creating the widget throws first.
+  globalMaps.catch(() => {})
   // Local imagery, no ion services.
   CreditDisplay.cesiumCredit = new Credit(
     '<a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>',
@@ -84,16 +90,17 @@ export async function createGlobe(
     fabric: {
       type: 'AtlasEarth',
       uniforms: {
-        dayMap,
-        nightMap,
-        cloudMap,
+        dayMap: Material.DefaultImageId,
+        nightMap: Material.DefaultImageId,
+        cloudMap: Material.DefaultImageId,
         cover: 1,
-        detailLand: detail?.[0] ?? Material.DefaultImageId,
-        detailMasks: detail?.[1] ?? Material.DefaultImageId,
-        hasDetail: Boolean(detail),
+        detailLand: Material.DefaultImageId,
+        detailMasks: Material.DefaultImageId,
+        hasDetail: false,
         sunDirection: new Cartesian3(...menuSun),
-        waterMap: waterMap ?? Material.DefaultImageId,
-        hasWater: Boolean(waterMap),
+        // Optional: without it the shader estimates water from the day map.
+        waterMap: Material.DefaultImageId,
+        hasWater: false,
         effects: 1,
       },
       source,
@@ -108,6 +115,9 @@ export async function createGlobe(
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let preview: boolean | undefined
   let cover = 0
+  // Set once the maps are in place and the app has chosen the first view.
+  let framed = false
+  let detailed = false
   let stopAnimation: (() => void) | undefined
   let quality: Quality = 'auto'
   // A shared view replaces the explorer's default framing for the next entrance only.
@@ -135,12 +145,57 @@ export async function createGlobe(
   }
   const stopSun = scene.preUpdate.addEventListener(updateSun)
 
-  // Initial frames can be transparent while Cesium builds the visible tiles.
-  // Reveal the surface and its CSS halo together, once the mesh has settled.
+  // Cesium queues new images in one frame and uploads them in the next, so the textures are
+  // on screen after the second.
+  function upload(images: Record<string, ImageBitmap>) {
+    Object.assign(surface.uniforms, images)
+    return new Promise<void>((resolve) => {
+      let frames = 0
+      const stop = scene.postRender.addEventListener(() => {
+        if (++frames === 2) {
+          stop()
+          // The GPU has its own copy now. Bitmaps hold about 30 MB each until closed.
+          for (const image of Object.values(images)) image.close()
+          resolve()
+        } else scene.requestRender()
+      })
+      scene.requestRender()
+    })
+  }
+  async function showDetail(maps: [ImageBitmap, ImageBitmap] | null) {
+    if (!maps || signal.aborted) return
+    await upload({ detailLand: maps[0], detailMasks: maps[1] })
+    if (signal.aborted) return
+    surface.uniforms.hasDetail = true
+    detailed = true
+    resize()
+    scene.requestRender()
+  }
+  async function showWater(map: ImageBitmap | null) {
+    if (!map || signal.aborted) return
+    await upload({ waterMap: map })
+    if (signal.aborted) return
+    surface.uniforms.hasWater = true
+    scene.requestRender()
+  }
+
+  // Cesium builds the visible tiles behind a hidden surface while the maps download. Reveal the
+  // surface and its CSS halo together, once the app has framed the view and the mesh has settled.
+  let revealed = false
   const reveal = scene.postRender.addEventListener(() => {
-    if (!scene.globe.tilesLoaded) return
+    if (!framed || !scene.globe.tilesLoaded) return
+    revealed = true
     container.classList.add('rendered')
     reveal()
+    // Optional extras for the other view, once they no longer compete with the first frame.
+    if (startInMenu)
+      loadMap('earth-water.webp')
+        .then(showWater)
+        .catch(() => {})
+    else if (highDetail)
+      loadDetail()
+        .then(showDetail)
+        .catch(() => {})
   })
 
   // Invert the sphere's apparent radius for a 60-degree perspective camera.
@@ -234,7 +289,7 @@ export async function createGlobe(
   function resize() {
     const pixels = container.clientWidth * container.clientHeight
     const budget = (mobile.matches ? 2_000_000 : 4_200_000) * (quality === 'high' ? 1.6 : 1)
-    const scale = Math.max(detail ? 4 / 3 : 1, window.devicePixelRatio)
+    const scale = Math.max(detailed ? 4 / 3 : 1, window.devicePixelRatio)
     widget.resolutionScale =
       quality === 'low'
         ? 1
@@ -247,19 +302,42 @@ export async function createGlobe(
     if (preview || stopAnimation) compose(false)
   })
   observer.observe(container)
-  signal.addEventListener(
-    'abort',
-    () => {
-      stopAnimation?.()
-      stopSun()
-      countries.destroy()
-      observer.disconnect()
-      container.classList.remove('rendered')
-      widget.destroy()
-      if (!surface.isDestroyed()) surface.destroy()
-    },
-    { once: true },
-  )
+  function destroy() {
+    signal.removeEventListener('abort', destroy)
+    stopAnimation?.()
+    stopSun()
+    countries.destroy()
+    observer.disconnect()
+    container.classList.remove('rendered')
+    widget.destroy()
+    if (!surface.isDestroyed()) surface.destroy()
+  }
+  signal.addEventListener('abort', destroy)
+
+  function setPreview(next: boolean) {
+    if (preview === next) return
+    preview = next
+    compose(revealed)
+  }
+  setPreview(startInMenu)
+  widget.useDefaultRenderLoop = true
+  try {
+    const [[dayMap, nightMap, cloudMap], detail, water] = await Promise.all([
+      globalMaps,
+      firstDetail,
+      firstWater,
+    ])
+    if (signal.aborted) return
+    await Promise.all([
+      upload({ dayMap, nightMap, cloudMap }),
+      showDetail(detail),
+      showWater(water),
+    ])
+  } catch (error) {
+    if (!signal.aborted) destroy()
+    throw error
+  }
+  if (signal.aborted) return
   return {
     reset() {
       compose(false)
@@ -277,7 +355,7 @@ export async function createGlobe(
     /** Frames the next entrance to the explorer on a view, or moves there now. */
     goTo(view: EarthView) {
       target = view
-      if (preview === false) compose(!motion.matches)
+      if (preview === false) compose(revealed)
     },
     /** What to show for the country under the pointer. */
     showCountries(shown: { names: boolean; outlines: boolean }) {
@@ -301,12 +379,11 @@ export async function createGlobe(
       camera.zoomIn(height - target)
       scene.requestRender()
     },
+    /** Shows the menu or the explorer. The first call also lets Earth appear. */
     setPreview(next: boolean) {
-      if (preview === next) return
-      const animate = preview !== undefined
-      preview = next
-      compose(animate)
-      if (!animate) widget.useDefaultRenderLoop = true
+      setPreview(next)
+      framed = true
+      scene.requestRender()
     },
   }
 }

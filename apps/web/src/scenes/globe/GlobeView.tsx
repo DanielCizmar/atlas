@@ -12,14 +12,21 @@ interface Props {
 export function GlobeView({ preview, now, onReady, onPosition }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState(false)
+  // Only decides what loads first. Later changes go through the globe itself.
+  const [startInMenu] = useState(preview)
   useEffect(() => {
     const controller = new AbortController()
     const container = host.current!
     async function load() {
       const { createGlobe } = await import('./createGlobe')
       if (controller.signal.aborted) return
-      const globe = await createGlobe(container, controller.signal, now, onPosition, () =>
-        setError(true),
+      const globe = await createGlobe(
+        container,
+        controller.signal,
+        startInMenu,
+        now,
+        onPosition,
+        () => setError(true),
       )
       if (globe && !controller.signal.aborted) onReady(globe)
     }
@@ -30,7 +37,7 @@ export function GlobeView({ preview, now, onReady, onPosition }: Props) {
       }
     })
     return () => controller.abort()
-  }, [now, onReady, onPosition])
+  }, [startInMenu, now, onReady, onPosition])
   return (
     <div className={preview ? 'globe preview' : 'globe'}>
       <div ref={host} className="surface" aria-hidden="true" />

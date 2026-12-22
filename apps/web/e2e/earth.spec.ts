@@ -43,6 +43,46 @@ test('reveals the menu globe with its surface already drawn', async ({ page, isM
   )
 })
 
+test('keeps the download before the first globe within budget', async ({ page, isMobile }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 8 }))
+  const files = new Map<string, Promise<number>>()
+  page.on('requestfinished', (request) => {
+    const size = request.sizes().then((s) => s.responseHeadersSize + s.responseBodySize)
+    files.set(new URL(request.url()).pathname, size)
+  })
+  await page.goto('/')
+  await expect(page.locator('.surface.rendered')).toBeVisible()
+  const sizes = await Promise.all([...files.values()])
+  const megabytes = sizes.reduce((total, size) => total + size, 0) / 1e6
+  // Catches a listener that silently misses the maps or the Cesium bundle.
+  expect(megabytes).toBeGreaterThan(2)
+  // Measured at 3.8 MB and 6.0 MB. The hard limit in PLAN.md is 8 MB.
+  expect(megabytes).toBeLessThan(isMobile ? 4.5 : 7)
+})
+
+test('loads the menu detail only after a direct visit to Earth is visible', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+    const original = window.fetch
+    window.fetch = (input, init) => {
+      if (
+        String(input).includes('/textures/cover-') &&
+        !document.querySelector('.surface.rendered')
+      )
+        document.documentElement.dataset.early = 'yes'
+      return original(input, init)
+    }
+  })
+  const water = page.waitForResponse('**/textures/earth-water.webp')
+  await page.goto('/earth')
+  await water
+  await expect(page.locator('.surface.rendered')).toBeVisible()
+  await expect(page.locator('html')).not.toHaveAttribute('data-early')
+  await page.getByRole('link', { name: 'Modules' }).click()
+  await expect(page.locator('.surface')).toHaveCSS('--cover', '1')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('keeps the globe usable without the regional maps', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 844, height: 390 })
   await page.addInitScript(() => Object.defineProperty(navigator, 'deviceMemory', { value: 8 }))
@@ -131,7 +171,7 @@ test('supports the information dialog with the keyboard', async ({ page }) => {
 })
 
 test('keeps navigation available if imagery fails', async ({ page }) => {
-  await page.route('**/textures/earth.jpg', (route) => route.abort())
+  await page.route('**/textures/earth.webp', (route) => route.abort())
   await page.goto('/earth')
   await expect(page.getByRole('alert')).toBeVisible()
   await page.getByRole('link', { name: 'Modules' }).click()

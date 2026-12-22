@@ -35,11 +35,12 @@ flowchart LR
 - **Water and quality.** In the explorer, a Natural Earth coastline and lake mask confines sun glint and sky reflection to open water, and clouds dim both. The atmosphere brightens over the day side and warms at the terminator. If the mask fails to load, the shader estimates water from the day map, as the menu always does. The display quality setting is stored in `localStorage` as `atlas.quality`. Auto uses the pixel budget below, High raises it by 60 % and Low renders at one CSS pixel per pixel without glint, reflection or day-side haze. Image detail is limited at high zoom. A static host must route direct requests for `/earth` to `index.html`.
 - **Scene links.** `/earth?v=1&t=2026-12-21T20:50:12Z&at=48.15,17.11,9000` opens Earth paused at that UTC second, with the camera at 48.15° N, 17.11° E and 9,000 km above the ellipsoid. `t=now` follows the reader's clock instead. A shared view frames the entrance transition, and the query is then removed from the address bar so a reload does not freeze the clock again. Invalid fields fall back to defaults with a notice. Links from a newer `v` are ignored as a whole. While tilt is disabled the camera always looks straight down with north up, so v1 stores no orientation. There are no layers yet, and playback speed is not shared. Clipboard and Web Share need HTTPS or localhost, so the panel always shows the link for manual copying.
 - **Countries.** `scenes/globe/countryHighlight.ts` names and outlines the country under the pointer, or under a tap on touch screens, in HTML and SVG above the canvas. Pointer moves do not redraw the globe, and dragging hides the highlight. `domain/countries` finds the country from simplified outlines and lets small countries react from nearby. Countries too small to outline on screen get a ring. The data loads on the first explorer visit that needs it, and Earth works without it. The choices are stored in `localStorage` as `atlas.countryNames` and `atlas.countryOutlines`.
+- **Startup.** Cesium starts and builds its first tiles behind a hidden surface while the maps download. The menu loads the regional detail first and the water mask after the reveal; a direct visit to `/earth` does the opposite. Maps are decoded with `createImageBitmap`, because WebGL decodes an `<img>` again on the main thread. Cesium uploads a new image one frame after it is set, so the globe is revealed only after the second frame.
 - **Failure handling.** The menu loads independently of Cesium. If imagery or WebGL initialization fails, the user can still navigate back from Earth.
 
 ## Menu textures
 
-The globe fades in after the camera is positioned and Cesium finishes drawing the visible tiles. Larger displays load two optional WebP textures before that first reveal. Both cover 33.75° W to 56.25° E, from the equator to 78.75° N. The shader blends their edges into the global maps and fades back to global imagery on entry to Earth.
+The globe fades in after the camera is positioned and Cesium finishes drawing the visible tiles. In the menu, larger displays load two optional WebP textures before that first reveal. Both cover 33.75° W to 56.25° E, from the equator to 78.75° N. The shader blends their edges into the global maps and fades back to global imagery on entry to Earth.
 
 To reproduce the crops from the [credited originals](#credits), use pixel coordinates measured from the top left.
 
@@ -48,13 +49,22 @@ To reproduce the crops from the [credited originals](#credits), use pixel coordi
 | `cover-land.webp`  | Crop the 21,600 × 10,800 NASA map at (8775, 675) to 5400 × 4725. Resize to 3600 × 3150.                                                                                                         |
 | `cover-masks.webp` | Crop each 8192 × 4096 map at (3328, 256) to 2048 × 1792. Stack the city mask over the cloud map's red channel. Use the same normalized city mask as the shader, `max(0, R - 0.68 * B - 0.025)`. |
 
-Both use WebP quality 92. Small screens, browsers reporting at most 4 GB of device memory and failed detail requests use the global textures alone. Rendering accounts for display density with a ceiling of 2× and a pixel budget for supersampling.
+Both use WebP quality 82. Small screens, browsers reporting at most 4 GB of device memory and failed detail requests use the global textures alone. Rendering accounts for display density with a ceiling of 2× and a pixel budget for supersampling.
 
 ## Extension points
 
 One simulation clock from `domain/time` lives in `app/clock.ts` and survives route changes. It stores a UTC anchor, rate and pause state and derives the current instant from elapsed real time. The header and the Earth time bar read it; scenes will read it for lighting and positions. The supported range is 1900–2100 UTC. Keep time selection independent from data provenance. A position calculated for the current time still belongs to the simulation layer.
 
 Before 1.0, deploy `apps/web/dist` to a free static host that serves `index.html` for direct routes such as `/earth`. Until then, measure the startup budget from the [shared rules](../PLAN.md#shared-rules) on the production build with throttling.
+
+Measured on 22 December 2026 in desktop Chrome with an empty cache, 8.1 Mbit/s and 165 ms latency. The phone profile is 390 × 844 at 3× with a 4× CPU slowdown, not a physical phone.
+
+| Profile | Menu ready  | Earth visible | Transferred before reveal |
+| ------- | ----------- | ------------- | ------------------------- |
+| Phone   | 0.8–1.1 s   | 5.6–5.8 s     | 3.8 MB                    |
+| Desktop | about 0.5 s | 7.1–7.5 s     | 5.9 MB                    |
+
+The e2e suite fails above 4.5 MB on the phone profile and 7 MB on desktop.
 
 For v0.3, add a scheduled workflow that fetches orbital elements, validates them with Zod and publishes them as static JSON with the site. See the [snapshot draft](api.md#static-data-snapshots). The browser computes positions. Orbital attaches layers to the same globe. Aviation and Maritime will do the same after 1.0.
 
@@ -72,10 +82,10 @@ From the repository root, run `pnpm test` for Vitest or `pnpm check` for formatt
 
 ## Credits
 
-Earth imagery comes from [NASA's Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/) by Reto Stöckli and Robert Simmon, NASA Goddard Space Flight Center, with the MODIS teams and USGS. The [3,840 × 1,920 map](https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg) is served locally. [CesiumJS](https://github.com/CesiumGS/cesium) renders the globe.
+Earth imagery comes from [NASA's Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/) by Reto Stöckli and Robert Simmon, NASA Goddard Space Flight Center, with the MODIS teams and USGS. The [3,840 × 1,920 map](https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg) is served locally as WebP quality 82. [CesiumJS](https://github.com/CesiumGS/cesium) renders the globe.
 
 The [water mask](../apps/web/public/textures/earth-water.webp) is 4,096 × 2,048 and rasterized from [Natural Earth](https://www.naturalearthdata.com/) 1:10m land and lakes, which are in the public domain. Rebuild it with [scripts/water_mask.py](../scripts/water_mask.py) using `pyshp` and Pillow.
 
 [Country names and outlines](../apps/web/public/data/countries.json) also come from Natural Earth, from its 1:50m countries, simplified to 0.03°. They follow Natural Earth's view of disputed areas. Rebuild them with [scripts/countries.py](../scripts/countries.py), which lists the shortened names.
 
-Solar System Scope created the [cloud map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_clouds.jpg) and [night map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_nightmap.jpg), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ATLAS adjusts color, contrast and lighting in the globe shader. The menu combines the global maps with [regional crops](#menu-textures) from the original NASA and Solar System Scope files. The cloud and city light crops are converted to grayscale and packed together.
+Solar System Scope created the [cloud map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_clouds.jpg) and [night map](https://commons.wikimedia.org/wiki/File:Solarsystemscope_texture_8k_earth_nightmap.jpg), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). ATLAS adjusts color, contrast and lighting in the globe shader. The menu combines the global maps with [regional crops](#menu-textures) from the original NASA and Solar System Scope files. The global night map is WebP quality 82 at 3,840 × 1,920. The global cloud map is the red channel of the 8K original, resized to 3,840 × 1,920 with Lanczos at WebP quality 60. The cloud and city light crops are converted to grayscale and packed together.
