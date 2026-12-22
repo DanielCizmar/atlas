@@ -68,7 +68,7 @@ Measured on 22 December 2026 in desktop Chrome with an empty cache, 8.1 Mbit/s a
 
 The e2e suite fails above 4.5 MB on the phone profile and 7 MB on desktop.
 
-For v0.3, add a scheduled workflow that fetches orbital elements, validates them with Zod and publishes them as static JSON with the site. See the [snapshot draft](api.md#static-data-snapshots). The browser computes positions. Orbital attaches layers to the same globe. Aviation and Maritime will do the same after 1.0.
+For v0.3, a scheduled workflow fetches orbital elements, validates them and publishes them as static JSON with the site. See the [snapshot draft](api.md#static-data-snapshots). The browser computes positions. Orbital attaches layers to the same globe. Aviation and Maritime will do the same after 1.0.
 
 Sky and the later Solar System Explorer use a separate Three.js scene, loaded only on their routes. Cesium is built around one Earth ellipsoid and fits neither a planetarium view nor interplanetary distances. Both scenes read the same clock and `domain/` results but keep their own cameras. Keep the transition between them a deliberate cut or fade.
 

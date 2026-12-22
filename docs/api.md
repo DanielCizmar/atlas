@@ -4,7 +4,9 @@
 
 ## Static data snapshots
 
-A scheduled GitHub Actions workflow fetches provider data, validates it with Zod and publishes JSON with the static site. The first snapshot carries ISS elements in v0.3. Paths are provisional.
+The [Orbits workflow](../.github/workflows/orbits.yml) runs every 6 hours. It fetches the ISS elements from CelesTrak, validates them with the same parser as the app and commits them to the `data` branch, which holds only generated files. Any other answer than usable, newer elements fails the run and leaves the last snapshot in place. GitHub then notifies the person who last edited the schedule. The job never retries and asks at most once per two hours, as [CelesTrak requires](https://celestrak.org/usage-policy.php).
+
+The app will read snapshots from its own origin. The future deployment has to copy the branch into the site. Locally, `pnpm orbits` writes the same file to `apps/web/public`, outside Git. Only the first path exists so far, and it carries only the ISS until v0.5.
 
 | Path                         | Contents                                                    | Refresh           | Used by   |
 | ---------------------------- | ----------------------------------------------------------- | ----------------- | --------- |
@@ -13,7 +15,7 @@ A scheduled GitHub Actions workflow fetches provider data, validates it with Zod
 | `/data/weather/{field}.json` | Coarse global grid with units, model, issue and valid times | A few times a day | F03 later |
 | `/data/aurora/latest.json`   | Forecast grid with issue time and validity                  | Every 30 minutes  | F04 later |
 
-The browser computes positions with [satellite.js](https://github.com/shashwatak/satellite-js/blob/develop/docs/docs/intro.md) and advances the clock without requests. Each file uses the `{ data, meta }` shape below. GitHub can delay scheduled runs and may disable them after a period without repository activity, so the client always shows snapshot age and handles stale elements as F09 describes.
+The browser computes positions with [satellite.js](https://github.com/shashwatak/satellite-js/blob/develop/docs/docs/intro.md) and advances the clock without requests. Each file uses the `{ data, meta }` shape below. GitHub can delay scheduled runs, and disables them in public repositories after 60 days without activity, so the client always shows snapshot age and handles stale elements as F09 describes.
 
 Keep solar lighting, star projection, [astronomical calculations](https://github.com/cosinekitty/astronomy/blob/master/source/js/README.md), event searches, camera moves and URL encoding local. Share domain results across modules. No user account or scene storage is required.
 
@@ -35,7 +37,7 @@ Use same-origin `GET /api/v1` with the paths below only when a direct browser re
 - Return `{ data, meta }`. Include `source`, `fetchedAt`, freshness and attribution in `meta`. Preserve measurement time per observation, the element epoch per orbit and forecast issue and validity times. Never replace those times with the snapshot or cache refresh time.
 - Use typed IDs such as `satellite:25544`. Preserve identifiers as strings, including leading zeroes. State units and altitude reference explicitly. Keep unavailable fields null. An empty successful search returns an empty list.
 - Return `{ error: { code, message } }` for failures. Distinguish invalid input (400), unknown object (404), quota limit (429 with retry guidance) and unavailable source (503). Serve stale data only where allowed and clearly flagged.
-- Validate provider responses with Zod in the snapshot job and client inputs in any future server. Keep secrets out of the browser and the published snapshots. Test with local fixtures for valid, empty, stale, malformed, rate-limited and offline responses.
+- Validate provider responses in the snapshot job with the parser that the app uses, and client inputs in any future server. Keep secrets out of the browser and the published snapshots. Test with local fixtures for valid, empty, stale, malformed, rate-limited and offline responses.
 
 ## Provider candidates
 

@@ -1,0 +1,48 @@
+name: Orbits
+on:
+  schedule:
+    # Every 6 hours, away from the busy start of the hour.
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  # Try changes to the job right away.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/orbits.yml', 'apps/web/scripts/**', 'apps/web/src/domain/orbit/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: orbits
+
+jobs:
+  snapshot:
+    # Branch `data` holds only generated files. A failed run leaves the last good snapshot there.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@a8198c4bff370c8506180b035930dea56dbd5288 # v5
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Open the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data; then
+            git fetch --depth=1 origin data
+            git worktree add -B data "$RUNNER_TEMP/data" FETCH_HEAD
+          else
+            git worktree add --orphan -b data "$RUNNER_TEMP/data"
+          fi
+      - run: pnpm orbits "$RUNNER_TEMP/data/orbits/stations.json"
+      - name: Publish
+        working-directory: ${{ runner.temp }}/data
+        run: |
+          git add orbits
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update orbit snapshot'
+          git push origin data

@@ -4,7 +4,7 @@ ATLAS is a browser-based 3D observatory for exploring Earth and space, simulatin
 
 **Current state · v0.2 complete.** The menu at `/` and Earth at `/earth` work locally, checked on desktop, mobile emulation and a physical phone. The clock can pause, change speed and seek, daylight follows it, and a shared link reopens the same time and view on another device. The [startup budget](docs/architecture.md#extension-points) is met in emulation; the production build has not been timed on a physical phone. Clouds and city lights are illustrative. No deployment, data snapshot or server exists yet.
 
-**Next work.** v0.3 is in progress. The ISS position, orbit and ground track are calculated and tested in `domain/orbit` ([F09](docs/plan/orbital.md#f09-orbital-mechanics)), from a fixed element set and not yet shown in the app. Continue with the [scheduled snapshot](docs/api.md#static-data-snapshots), then [F08 ISS](docs/plan/orbital.md#f08-satellite-tracking) and [F25](docs/plan/shared.md#f25-reality-jump). Keep the existing menu framing, stable first render and reversible transition.
+**Next work.** v0.3 is in progress. The ISS position, orbit and ground track are calculated and tested in `domain/orbit` ([F09](docs/plan/orbital.md#f09-orbital-mechanics)), from a fixed element set and not yet shown in the app. The [scheduled snapshot](docs/api.md#static-data-snapshots) job is written and rehearsed locally; confirm its first run on GitHub. Continue with [F08 ISS](docs/plan/orbital.md#f08-satellite-tracking) and [F25](docs/plan/shared.md#f25-reality-jump). Keep the existing menu framing, stable first render and reversible transition.
 
 ## How to use this plan
 

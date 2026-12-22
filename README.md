@@ -29,8 +29,12 @@ apps/web/            React, TypeScript, Vite and CesiumJS
 docs/                Architecture, feature plans and API draft
 ```
 
-Planned for v0.3 — a scheduled workflow that publishes orbital data snapshots. ATLAS 1.0 runs without an always-on server.
+A [scheduled workflow](docs/api.md#static-data-snapshots) keeps orbital data up to date. `pnpm orbits` downloads it for local use. ATLAS 1.0 runs without an always-on server.
 
 ## Development
 
 With Node.js 24 and pnpm 10.34.10, run `pnpm install --frozen-lockfile`, then `pnpm dev`. See [checks and browser setup](docs/architecture.md#development).
+
+## License
+
+The code is available under the [MIT license](LICENSE). Maps, borders and orbital data keep their own terms, listed in the [credits](docs/architecture.md#credits).

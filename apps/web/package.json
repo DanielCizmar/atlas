@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "orbits": "node scripts/orbits.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src",
+    "test": "vitest run src scripts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
