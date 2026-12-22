@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react'
+import { ArrowLeft, LocateFixed, Minus, Plus } from 'lucide-react'
+import { Link } from 'react-router'
+import type { Globe } from '../../scenes/globe/createGlobe'
+import { TimeControls } from '../time/TimeControls'
+import { DisplayMenu, type DisplayToggle } from './DisplayMenu'
+
+interface Props {
+  globe: Globe | null
+  label: string
+  centerLabel: string
+  /** Unavailable while undefined. */
+  onCenter: (() => void) | undefined
+  readout: ReactNode
+  toggles: readonly DisplayToggle[]
+  /** Extra buttons for one module. */
+  children?: ReactNode
+}
+
+/** The frame shared by modules that use the globe. */
+export function ViewerControls({
+  globe,
+  label,
+  centerLabel,
+  onCenter,
+  readout,
+  toggles,
+  children,
+}: Props) {
+  return (
+    <section className="module" aria-label={label}>
+      <Link className="back flex items-center gap-2" to="/">
+        <ArrowLeft size={17} /> Modules
+      </Link>
+      <div className="readout">{readout}</div>
+      <div className="controls flex flex-col gap-2">
+        <button aria-label="Zoom in" disabled={!globe} onClick={() => globe?.zoom(true)}>
+          <Plus />
+        </button>
+        <button aria-label="Zoom out" disabled={!globe} onClick={() => globe?.zoom(false)}>
+          <Minus />
+        </button>
+        <button aria-label={centerLabel} disabled={!globe || !onCenter} onClick={onCenter}>
+          <LocateFixed />
+        </button>
+        {children}
+        <DisplayMenu toggles={toggles} />
+      </div>
+      <TimeControls />
+    </section>
+  )
+}

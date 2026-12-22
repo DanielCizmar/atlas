@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml)
 
-**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. The next milestone adds the ISS.
+**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. Orbital shows the ISS, its orbit and when it will pass over each place on its track.
 
 [Feature plan](PLAN.md) · [Architecture](docs/architecture.md) · [API draft](docs/api.md) · [Credits](docs/architecture.md#credits)
 
@@ -14,7 +14,7 @@
 docker compose up --build
 ```
 
-Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth**. Drag to rotate and scroll or pinch to zoom. Daylight follows the Sun for the selected UTC time. Clouds and city lights are static images. **Share** gives a link that reopens the same time and camera.
+Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth** or **Orbital**. Drag to rotate and scroll or pinch to zoom. Daylight follows the Sun for the selected UTC time. Clouds and city lights are static images. **Share** gives a link that reopens the same time and camera.
 
 ## Project structure
 
@@ -29,7 +29,7 @@ apps/web/            React, TypeScript, Vite and CesiumJS
 docs/                Architecture, feature plans and API draft
 ```
 
-A [scheduled workflow](docs/api.md#static-data-snapshots) keeps orbital data up to date. `pnpm orbits` downloads it for local use. ATLAS 1.0 runs without an always-on server.
+A [scheduled workflow](docs/api.md#static-data-snapshots) keeps orbital data up to date. ATLAS 1.0 runs without an always-on server.
 
 ## Development
 

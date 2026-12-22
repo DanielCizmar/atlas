@@ -54,13 +54,17 @@ export function Header() {
         </button>
         <h2 id="about">About ATLAS</h2>
         <p>
-          ATLAS is a 3D observatory for the web. Earth is available now. Orbital comes next and will
-          follow the ISS.
+          ATLAS is a 3D observatory for the web. Earth shows day and night. Orbital shows where the
+          ISS is, where it has been and where it goes next.
         </p>
         <p>
           Daylight follows the Sun's computed position for the selected time. Clouds and city lights
-          are static images. The clock shows the selected time in UTC. Earth's controls pause, speed
-          up or change it.
+          are static images. The clock shows the selected time in UTC. The time panel can pause,
+          speed up or change it.
+        </p>
+        <p>
+          The ISS position is calculated, not measured live. It is usually within a few seconds of
+          flight. Altitude is above the WGS84 ellipsoid. Speed leaves out Earth's rotation.
         </p>
         <p>Country names and disputed areas follow Natural Earth.</p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
@@ -74,6 +78,9 @@ export function Header() {
         </a>
         <a href="https://www.naturalearthdata.com/">
           Coastlines and country names · Natural Earth <ArrowUpRight />
+        </a>
+        <a href="https://celestrak.org/">
+          ISS orbital data · CelesTrak <ArrowUpRight />
         </a>
         <a href="https://github.com/DanielCizmar/atlas">
           Project on GitHub <ArrowUpRight />

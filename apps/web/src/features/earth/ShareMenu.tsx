@@ -3,7 +3,7 @@ import { Share2 } from 'lucide-react'
 import { clock } from '../../app/clock'
 import { encodeEarthLink } from '../../domain/share/link'
 import type { Globe } from '../../scenes/globe/createGlobe'
-import { Popover } from './Popover'
+import { Popover } from '../viewer/Popover'
 
 type Status = '' | 'copied' | 'manual'
 

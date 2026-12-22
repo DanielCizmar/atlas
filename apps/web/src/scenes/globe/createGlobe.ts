@@ -10,8 +10,10 @@ import {
 } from 'cesium'
 import { blendDirections, sunDirection, type Direction } from '../../domain/astronomy/sun'
 import { formatCoordinates } from '../../domain/coordinates/format'
+import type { Elements } from '../../domain/orbit/elements'
 import type { EarthView } from '../../domain/share/link'
 import { createCountryHighlight } from './countryHighlight'
+import { createOrbitLayer } from './orbitLayer'
 import source from './earth.glsl?raw'
 
 // WebGL decodes an <img> again on the main thread while uploading it, which blocks a phone for
@@ -34,6 +36,9 @@ const menuSun: Direction = (() => {
 
 /** Recompute the Sun after this much simulated time, about 0.04 degrees of rotation. */
 const sunInterval = 10_000
+
+/** Where to point the camera. Without an altitude, the whole globe fits the view. */
+export type Framing = Omit<EarthView, 'altitude'> & Partial<EarthView>
 
 /** `auto` adapts to the device. `low` drops supersampling and the explorer's water and air effects. */
 export type Quality = 'auto' | 'low' | 'high'
@@ -80,6 +85,9 @@ export async function createGlobe(
     creditContainer: document.getElementById('credits')!,
   })
   const { scene, camera } = widget
+  // Cesium scales the canvas without smoothing, which undoes the supersampling below and leaves
+  // steps along the globe's edge and thin lines.
+  widget.canvas.style.imageRendering = 'auto'
   scene.renderError.addEventListener((_scene, error) => {
     console.error(error)
     onError()
@@ -121,7 +129,7 @@ export async function createGlobe(
   let stopAnimation: (() => void) | undefined
   let quality: Quality = 'auto'
   // A shared view replaces the explorer's default framing for the next entrance only.
-  let target: EarthView | undefined
+  let target: Framing | undefined
 
   // The explorer lights Earth for the clock's instant. The menu keeps its art direction, and
   // transitions turn the light between the two along a great circle.
@@ -211,6 +219,14 @@ export async function createGlobe(
     () => CesiumMath.toRadians(radius) * (distanceScale() / camera.positionCartographic.height),
   )
 
+  const orbit = createOrbitLayer(
+    container,
+    scene,
+    now,
+    // Satellites are closer to the camera than the surface. 500 km covers low orbits.
+    () => distanceScale() / Math.max(camera.positionCartographic.height / 1000 - 500, 100),
+  )
+
   function layout(pixels: number, previewRadius: number) {
     const { clientWidth: w, clientHeight: h } = container
     const x = mobile.matches ? 0 : w * 0.52 - previewRadius - w / 2
@@ -241,7 +257,7 @@ export async function createGlobe(
       : Math.min(w * 0.49, h * 0.73)
     const shared = preview ? undefined : target
     target = undefined
-    const targetRadius = shared
+    const targetRadius = shared?.altitude
       ? radiusAt(shared.altitude * 1000)
       : preview
         ? previewRadius
@@ -307,6 +323,7 @@ export async function createGlobe(
     stopAnimation?.()
     stopSun()
     countries.destroy()
+    orbit.destroy()
     observer.disconnect()
     container.classList.remove('rendered')
     widget.destroy()
@@ -353,9 +370,17 @@ export async function createGlobe(
       }
     },
     /** Frames the next entrance to the explorer on a view, or moves there now. */
-    goTo(view: EarthView) {
+    goTo(view: Framing) {
       target = view
       if (preview === false) compose(revealed)
+    },
+    /** Shows a satellite with its orbit and ground track. `fast` keeps only the orbit. */
+    showSatellite(elements: Elements | null, fast: boolean) {
+      orbit.show(elements, fast)
+    },
+    /** Which of the satellite's lines to draw. The ground track includes its clock times. */
+    showLines(shown: { orbit: boolean; track: boolean }) {
+      orbit.setLines(shown)
     },
     /** What to show for the country under the pointer. */
     showCountries(shown: { names: boolean; outlines: boolean }) {

@@ -20,5 +20,16 @@ export default defineConfig({
   define: { CESIUM_BASE_URL: JSON.stringify('/cesium/') },
   // satellite.js includes an unused threaded build whose worker has a top-level await.
   worker: { format: 'es' },
-  server: { watch: { usePolling: process.env.DOCKER_DEV === '1' } },
+  server: {
+    watch: { usePolling: process.env.DOCKER_DEV === '1' },
+    // The scheduled job's latest snapshot, on the path where a deployment will put a copy.
+    // `vite preview` uses it too.
+    proxy: {
+      '/data/orbits': {
+        target: 'https://raw.githubusercontent.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace('/data/', '/DanielCizmar/atlas/data/'),
+      },
+    },
+  },
 })

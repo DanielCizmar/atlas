@@ -1,9 +1,12 @@
-import { ArrowLeft, LocateFixed, Minus, Plus } from 'lucide-react'
-import { Link } from 'react-router'
+import { countries } from '../../app/settings'
 import type { Globe } from '../../scenes/globe/createGlobe'
-import { TimeControls } from '../time/TimeControls'
-import { DisplayMenu } from './DisplayMenu'
+import { ViewerControls } from '../viewer/ViewerControls'
 import { ShareMenu } from './ShareMenu'
+
+const toggles = [
+  ['Country names', countries.earth.names],
+  ['Country borders', countries.earth.outlines],
+] as const
 
 interface Props {
   globe: Globe | null
@@ -14,33 +17,25 @@ interface Props {
 
 export function EarthControls({ globe, position, notice }: Props) {
   return (
-    <section aria-label="Earth viewer">
-      <Link className="back flex items-center gap-2" to="/">
-        <ArrowLeft size={17} /> Modules
-      </Link>
-      <div className="readout">
-        <h1>Earth</h1>
-        <p className="micro">{position}</p>
-        {notice && (
-          <p className="notice" role="status">
-            {notice}
-          </p>
-        )}
-      </div>
-      <div className="controls flex flex-col gap-2">
-        <button aria-label="Zoom in" disabled={!globe} onClick={() => globe?.zoom(true)}>
-          <Plus />
-        </button>
-        <button aria-label="Zoom out" disabled={!globe} onClick={() => globe?.zoom(false)}>
-          <Minus />
-        </button>
-        <button aria-label="Reset view" disabled={!globe} onClick={() => globe?.reset()}>
-          <LocateFixed />
-        </button>
-        <ShareMenu globe={globe} />
-        <DisplayMenu />
-      </div>
-      <TimeControls />
-    </section>
+    <ViewerControls
+      globe={globe}
+      label="Earth viewer"
+      toggles={toggles}
+      centerLabel="Reset view"
+      onCenter={() => globe?.reset()}
+      readout={
+        <>
+          <h1>Earth</h1>
+          <p className="micro">{position}</p>
+          {notice && (
+            <p className="notice" role="status">
+              {notice}
+            </p>
+          )}
+        </>
+      }
+    >
+      <ShareMenu globe={globe} />
+    </ViewerControls>
   )
 }

@@ -19,6 +19,9 @@ function subscribeShown(listener: () => void) {
   }
 }
 
+/** Clock state alone, which changes only when someone uses the controls. */
+export const useClockState = () => useSyncExternalStore(clock.subscribe, clock.getState)
+
 /** Clock state and the displayed UTC instant, refreshed a few times per second. */
 export function useClock() {
   const state = useSyncExternalStore(clock.subscribe, clock.getState)

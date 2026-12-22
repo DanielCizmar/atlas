@@ -6,7 +6,7 @@
 
 The [Orbits workflow](../.github/workflows/orbits.yml) runs every 6 hours. It fetches the ISS elements from CelesTrak, validates them with the same parser as the app and commits them to the `data` branch, which holds only generated files. Any other answer than usable, newer elements fails the run and leaves the last snapshot in place. GitHub then notifies the person who last edited the schedule. The job never retries and asks at most once per two hours, as [CelesTrak requires](https://celestrak.org/usage-policy.php).
 
-The app will read snapshots from its own origin. The future deployment has to copy the branch into the site. Locally, `pnpm orbits` writes the same file to `apps/web/public`, outside Git. Only the first path exists so far, and it carries only the ISS until v0.5.
+The app reads snapshots from its own origin. The future deployment has to copy the branch into the site. Until then, the Vite development and preview servers forward `/data/orbits` to the branch on GitHub, so local work needs internet access but no download step. `pnpm orbits FILE` runs the job by hand. Only the first path exists so far, and it carries only the ISS until v0.5.
 
 | Path                         | Contents                                                    | Refresh           | Used by   |
 | ---------------------------- | ----------------------------------------------------------- | ----------------- | --------- |

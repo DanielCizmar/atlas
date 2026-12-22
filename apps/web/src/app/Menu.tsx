@@ -1,4 +1,4 @@
-import { ArrowRight, Globe2, Satellite } from 'lucide-react'
+import { ArrowRight, CalendarClock, Globe2, Satellite } from 'lucide-react'
 import { Link } from 'react-router'
 
 export function Menu({ visible }: { visible: boolean }) {
@@ -8,15 +8,22 @@ export function Menu({ visible }: { visible: boolean }) {
       <nav aria-label="Modules">
         <ul>
           <li>
-            <Link className="row earth-link" to="/earth">
+            <Link className="row module-link" to="/earth">
               <Globe2 aria-hidden="true" />
               <span>Earth</span>
               <ArrowRight className="end" aria-hidden="true" />
             </Link>
           </li>
+          <li>
+            <Link className="row module-link" to="/orbital">
+              <Satellite aria-hidden="true" />
+              <span>Orbital</span>
+              <ArrowRight className="end" aria-hidden="true" />
+            </Link>
+          </li>
           <li className="row">
-            <Satellite aria-hidden="true" />
-            <span>Orbital</span>
+            <CalendarClock aria-hidden="true" />
+            <span>Moments</span>
             <span className="status">Coming next</span>
           </li>
         </ul>

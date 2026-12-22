@@ -121,6 +121,78 @@ main {
 .country-name.visible {
   opacity: 1;
 }
+.orbit-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  font-family: 'Instrument Sans Variable', sans-serif;
+}
+.orbit-overlay > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.orbit-overlay > .visible {
+  visibility: visible;
+}
+.satellite svg {
+  position: absolute;
+  width: 38px;
+  height: 24px;
+  translate: -50% -50%;
+  fill: none;
+  stroke: white;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 2px #020812) drop-shadow(0 0 8px #ffd48acc);
+}
+.satellite .arrays {
+  fill: #ffe1a8;
+  stroke: none;
+}
+.satellite span {
+  position: absolute;
+  bottom: 16px;
+  translate: -50% 0;
+  font-size: 15px;
+  font-weight: 650;
+  text-shadow:
+    0 0 3px #020812,
+    0 0 8px #020812;
+}
+.track-time {
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  text-shadow:
+    0 0 2px #020812,
+    0 0 4px #020812,
+    0 0 6px #020812;
+}
+.track-time span {
+  position: absolute;
+  left: 9px;
+  translate: 0 -50%;
+}
+.track-time:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  translate: -50% -50%;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #020812b3;
+}
 .preview {
   pointer-events: none;
 }
@@ -340,15 +412,18 @@ dialog a {
   font-size: 14px;
   letter-spacing: 0;
 }
-.earth-link {
+.module-link {
   position: relative;
-  border-block: 1px solid #85caff55;
-  background: linear-gradient(90deg, #328ad933, #4298e90d);
   color: white;
   font-weight: 650;
-  transition: background-color 0.3s;
 }
-.earth-link:before {
+/* One row is lit: the one in use, or the first. */
+.module-link:is(:hover, :focus-visible),
+.menu ul:not(:has(.module-link:is(:hover, :focus-visible))) li:first-child .module-link {
+  border-block: 1px solid #85caff55;
+  background: linear-gradient(90deg, #328ad933, #4298e90d);
+}
+.module-link:before {
   content: '';
   position: absolute;
   left: 0;
@@ -356,23 +431,25 @@ dialog a {
   width: 2px;
   background: #a4e0ff;
   box-shadow: 0 0 16px #59afff;
+  opacity: 0;
 }
-.earth-link svg {
+.module-link:is(:hover, :focus-visible):before,
+.menu ul:not(:has(.module-link:is(:hover, :focus-visible))) li:first-child .module-link:before {
+  opacity: 1;
+}
+.module-link svg {
   color: var(--ice);
 }
-.earth-link .end {
+.module-link .end {
   color: white;
   width: 1.2em;
   height: 1.2em;
   transition: transform 0.35s;
 }
-.earth-link:hover {
-  background-color: #3079d333;
-}
-.earth-link:hover .end {
+.module-link:hover .end {
   transform: translateX(5px);
 }
-.viewer section[aria-label='Earth viewer'] {
+.viewer .module {
   animation: appear 0.5s 0.8s both;
 }
 @keyframes appear {
@@ -566,6 +643,68 @@ dialog a {
 }
 .share-panel .share-status:empty {
   display: none;
+}
+.orbit-facts {
+  display: flex;
+  gap: 24px;
+  margin-top: 12px;
+  font-family: 'Instrument Sans Variable', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.orbit-facts dt {
+  font-size: 13px;
+  color: #a9bacb;
+}
+.orbit-facts dd {
+  min-width: 4.6em;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.orbit-legend {
+  margin-top: 12px;
+  font:
+    13px/1.6 'Instrument Sans Variable',
+    sans-serif;
+  color: #dbe7f3;
+}
+.orbit-legend li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.orbit-legend svg {
+  flex: none;
+  width: 26px;
+  height: 4px;
+  stroke-width: 2.4;
+}
+.orbit-line svg {
+  stroke: #ffe1a8;
+}
+.track-line svg {
+  stroke: white;
+  stroke-width: 2;
+  stroke-dasharray: 5 3.5;
+}
+.provenance {
+  max-width: 270px;
+  margin-top: 10px;
+  font:
+    13px/1.45 'Instrument Sans Variable',
+    sans-serif;
+  color: #a9bacb;
+}
+.notice button {
+  display: inline;
+  width: auto;
+  height: auto;
+  margin-left: 6px;
+  padding: 4px 6px;
+  color: var(--ice);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 6px;
 }
 .readout .notice {
   max-width: 300px;
@@ -934,6 +1073,49 @@ time.simulated {
   .time-head {
     flex-wrap: wrap;
     gap: 10px 12px;
+  }
+  /* Below the globe, above the time panel. The open panel leaves room only for a notice. */
+  .orbit-notes {
+    position: fixed;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: calc(3vh + 117px);
+  }
+  .orbit-facts {
+    margin-top: 0;
+  }
+  /* Beside the title, where the globe leaves room. */
+  .orbit-legend {
+    position: absolute;
+    top: 6px;
+    left: 108px;
+    margin: 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .orbit-facts > div {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+  .orbit-facts dd {
+    font-size: 15px;
+  }
+  .provenance {
+    max-width: none;
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .orbit-notes .notice {
+    max-width: none;
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .module:has(> .timebar.open) :is(.orbit-facts, .provenance) {
+    display: none;
+  }
+  .module:has(> .timebar.open) .orbit-notes {
+    bottom: calc(3vh + 296px);
   }
   .timebar .play {
     width: 42px;

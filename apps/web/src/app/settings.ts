@@ -30,12 +30,32 @@ function createSetting<T extends string>(key: string, values: readonly [T, ...T[
 }
 
 const quality = createSetting<Quality>('atlas.quality', ['auto', 'low', 'high'])
-const countryNames = createSetting('atlas.countryNames', ['on', 'off'])
-const countryOutlines = createSetting('atlas.countryOutlines', ['on', 'off'])
-
 export const setQuality = quality.set
 export const useQuality = quality.use
-export const setCountryNames = (shown: boolean) => countryNames.set(shown ? 'on' : 'off')
-export const useCountryNames = () => countryNames.use() === 'on'
-export const setCountryOutlines = (shown: boolean) => countryOutlines.set(shown ? 'on' : 'off')
-export const useCountryOutlines = () => countryOutlines.use() === 'on'
+
+function createSwitch(key: string, initial: boolean) {
+  const setting = createSetting(key, initial ? ['on', 'off'] : ['off', 'on'])
+  return {
+    set: (on: boolean) => setting.set(on ? 'on' : 'off'),
+    use: () => setting.use() === 'on',
+  }
+}
+export type Switch = ReturnType<typeof createSwitch>
+
+export function useSwitch({ use }: Switch) {
+  return use()
+}
+
+/** Each globe module remembers its own choice. Orbital starts without countries. */
+export const countries = {
+  earth: {
+    names: createSwitch('atlas.countryNames', true),
+    outlines: createSwitch('atlas.countryOutlines', true),
+  },
+  orbital: {
+    names: createSwitch('atlas.orbital.countryNames', false),
+    outlines: createSwitch('atlas.orbital.countryOutlines', false),
+  },
+}
+export const orbitLine = createSwitch('atlas.orbital.orbit', true)
+export const groundTrackLine = createSwitch('atlas.orbital.groundTrack', true)

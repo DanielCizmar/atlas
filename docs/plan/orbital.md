@@ -2,7 +2,7 @@
 
 [Plan](../../PLAN.md) · [Shared rules](../../PLAN.md#shared-rules) · [API draft](../api.md)
 
-Route `/orbital`. Planned.
+Route `/orbital`. Shows the ISS.
 
 ## F08 Satellite Tracking
 
@@ -10,7 +10,7 @@ Find and follow the ISS, then browse catalogued satellite groups and debris.
 
 **Inputs** — [F09](orbital.md#f09-orbital-mechanics) for each rendered position. Start with one shared orbital fixture.
 
-- [ ] **v0.3** · Load ISS elements from the [scheduled snapshot](../api.md#static-data-snapshots) and pass them to F09. Select the ISS on the existing globe and show epoch, source, age and SIMULATION.
+- [x] **v0.3** · Load ISS elements from the [scheduled snapshot](../api.md#static-data-snapshots) and pass them to F09. Select the ISS on the existing globe and show epoch, source, age and SIMULATION.
 - [ ] **v0.5** · Add Starlink, GPS, Galileo and other available groups. Filter by category and orbital class. Limit visible objects and labels by device capability.
 - [ ] **v0.5** · Add the catalogued debris subset as a group that is off by default. Deduplicate catalogue IDs, distinguish debris visually and label coverage as partial.
 
@@ -23,7 +23,7 @@ Calculate position, speed, altitude, orbit arcs and surface tracks for a UTC ins
 **Inputs** — [F23](shared.md#f23-time-machine), GP elements in OMM JSON and satellite.js. TLE is a compatibility input.
 
 - [x] **v0.3** · Validate the epoch, ID and input units. Propagate with SGP4. Convert TEME to an Earth-fixed frame at the same instant, then to WGS84. Label the frame for speed and the altitude reference.
-- [x] **v0.3** · Sample an ISS orbit and project its ground track. Split at the antimeridian. Define a usable time window and surface propagation failures. _The window is seven days either side of the epoch. Outside it, or when SGP4 fails, there is no position; F08 decides how to show that._
+- [x] **v0.3** · Sample an ISS orbit and project its ground track. Split at the antimeridian. Define a usable time window and surface propagation failures. _The window is seven days either side of the epoch. Outside it, or when SGP4 fails, Orbital hides the station and says why. Beyond three days it warns about accuracy._
 - [ ] **v0.5** · Batch group calculations, reuse samples and move work to a worker if profiling shows main-thread stalls.
 
 **Verify** — Compare a fixed element set and UTC instant against an independent reference with documented tolerances. Test epoch boundaries, invalid records, unit conversions and a 180° crossing.

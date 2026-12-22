@@ -1,14 +1,13 @@
 /**
- * Updates the orbit snapshot. Usage: node scripts/orbits.ts [FILE]
+ * Updates the orbit snapshot. Usage: node scripts/orbits.ts FILE
  * Leaves the file as it was and exits with an error when the new data is not usable.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { updateSnapshot } from './updateSnapshot.ts'
 
-const file =
-  process.argv[2] ?? fileURLToPath(new URL('../public/data/orbits/stations.json', import.meta.url))
+const file = process.argv[2]
+if (!file) throw new Error('Name the snapshot file to update')
 const previous = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
   if (error.code === 'ENOENT') return undefined
   throw error
