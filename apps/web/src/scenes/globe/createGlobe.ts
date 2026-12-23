@@ -317,10 +317,10 @@ export async function createGlobe(
     countries.setActive(false)
     places.show({ only: place.id })
     showPlaceDetail(place)
-    const { id, modelHeading: heading } = place
-    if (heading === undefined) placeModel.clear()
-    else void placeModel.load(`/models/places/${id}.glb`, place)
-    placeView.enter(place, heading === undefined ? undefined : { middle: modelMiddle, heading })
+    const { id, modelView } = place
+    if (modelView) void placeModel.load(`/models/places/${id}.glb`, place)
+    else placeModel.clear()
+    placeView.enter(place, modelView && { middle: modelMiddle, ...modelView })
   }
 
   function layout(pixels: number, previewRadius: number) {
@@ -688,7 +688,7 @@ export async function createGlobe(
     markPlaces(marks: readonly PlaceMark[], opened?: (id: string) => void) {
       places.set(marks)
       onPlace = opened
-      if (marks.some(({ modelHeading }) => modelHeading !== undefined)) prepareLighting()
+      if (marks.some(({ modelView }) => modelView)) prepareLighting()
       if (!marks.length) widget.canvas.style.cursor = ''
     },
     /** Points out a place without moving the camera. */

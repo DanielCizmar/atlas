@@ -74,7 +74,8 @@ export function Header() {
         <p>
           Country names and disputed areas follow Natural Earth. Photos of places come from
           Wikimedia Commons, with the author and licence under each one. 3D models of landmarks are
-          greatly enlarged and simplified, some with adjusted colours.
+          greatly enlarged. They are cropped or simplified, some with added colours and
+          surroundings.
         </p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
           NASA Blue Marble <ArrowUpRight />
@@ -94,9 +95,9 @@ export function Header() {
         <a href="https://github.com/nasa/NASA-3D-Resources">
           ISS model · NASA, simplified <ArrowUpRight />
         </a>
-        {modelCredits.map(({ name, author, license, page }) => (
+        {modelCredits.map(({ name, author, page }) => (
           <a key={page} href={page}>
-            {name} model · {author}, {license} <ArrowUpRight />
+            {name} model · {author}, CC BY 4.0 <ArrowUpRight />
           </a>
         ))}
         <a href="https://earthdata.nasa.gov/gibs">

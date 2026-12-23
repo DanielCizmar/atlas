@@ -9,7 +9,7 @@ const dark = -0.05
 
 export function PlaceDetails({ place }: { place: Place }) {
   const { utc } = useClock()
-  const { id, name, latitude, longitude, text, source, modelHeading } = place
+  const { id, name, latitude, longitude, text, source, modelView } = place
   const photo = photos[id]
   return (
     <div className="orbit-notes">
@@ -23,9 +23,7 @@ export function PlaceDetails({ place }: { place: Place }) {
             </a>
           </p>
         </div>
-        {modelHeading !== undefined && (
-          <p className="provenance scale-note">The 3D model is not to scale.</p>
-        )}
+        {modelView && <p className="provenance scale-note">The 3D model is not to scale.</p>}
         {sunHeight(utc, latitude, longitude) < dark && (
           <p className="night">
             It is night there.{' '}

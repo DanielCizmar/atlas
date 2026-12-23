@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { modelHeadings } from './models'
+import { modelViews } from './models'
 import { photos } from './photos'
 import { places } from './places'
 
@@ -26,7 +26,7 @@ it('credits a photo of every place', () => {
 })
 
 it('has a file for every 3D model', () => {
-  const ids = Object.keys(modelHeadings)
-  expect(places.filter(({ modelHeading }) => modelHeading !== undefined)).toHaveLength(ids.length)
+  const ids = Object.keys(modelViews)
+  expect(places.filter(({ modelView }) => modelView)).toHaveLength(ids.length)
   for (const id of ids) expect(existsSync(`public/models/places/${id}.glb`), id).toBe(true)
 })

@@ -49,10 +49,10 @@ export function createPlaceModel(
     // After dark a faint light from above and the south-west keeps the shape readable.
     scene.light = new DirectionalLight({
       direction: daylight > 0 ? Cartesian3.negate(sun, sun) : nightLight,
-      intensity: daylight > 0 ? 2 * Math.min(1, daylight) : 0.7 * Math.min(1, -daylight),
+      intensity: daylight > 0 ? 1.9 * Math.min(1, daylight) : 0.7 * Math.min(1, -daylight),
     })
     // Skylight by day, and enough at night to make out the shape.
-    Cartesian3.fromElements(0.2 + 0.26 * day, 0.25 + 0.28 * day, 0.35 + 0.28 * day, ambient[0])
+    Cartesian3.fromElements(0.2 + 0.4 * day, 0.25 + 0.39 * day, 0.35 + 0.35 * day, ambient[0])
     model!.imageBasedLighting.sphericalHarmonicCoefficients = ambient
   }
 

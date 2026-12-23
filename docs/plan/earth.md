@@ -24,7 +24,7 @@ Mark famous landmarks on the globe and fly to them, with a short sourced text ab
 
 - [x] **v0.3** · Part 1: icons for 17 places, a list by name, the flight down and back, a text with its source, a shareable address and a shortcut to daylight.
 - [x] **v0.3** · Part 2: a photo of each place with its author and licence, loaded when the place opens.
-- [x] **v0.3** · Part 3: enlarged 3D models of eight landmarks, five from free sources and three built from their dimensions. The other nine keep their icon.
+- [x] **v0.3** · Part 3: enlarged, detailed 3D models of twelve landmarks. Scans of the real places are used where a free one exists. The four natural sites and Machu Picchu keep their icon.
 
 **Verify** — Open a place from its icon, the list and a direct link. Check a place at night, overlapping icons in Europe, dragging that starts on an icon and the text on small screens.
 

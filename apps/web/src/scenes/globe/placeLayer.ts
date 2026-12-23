@@ -1,5 +1,13 @@
 import { Cartesian3, EllipsoidalOccluder, type Scene } from 'cesium'
 
+/** How to look at a 3D model, in degrees. */
+export interface ModelView {
+  /** Direction from north. */
+  heading: number
+  /** How far the camera may turn to each side, for models that are incomplete behind. */
+  reach?: number
+}
+
 /** A spot to mark on the globe, in WGS84 degrees. */
 export interface PlaceMark {
   id: string
@@ -8,8 +16,8 @@ export interface PlaceMark {
   longitude: number
   /** Contents of a 24 by 24 SVG. */
   icon: string
-  /** For places with a 3D model, the direction in degrees from north in which to look at it. */
-  modelHeading?: number | undefined
+  /** Set for places with a 3D model. */
+  modelView?: ModelView | undefined
 }
 
 /** Icons closer together than this, in pixels, would cover each other. */

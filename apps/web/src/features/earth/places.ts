@@ -1,5 +1,5 @@
 import type { PlaceMark } from '../../scenes/globe/placeLayer'
-import { modelHeadings } from './models'
+import { modelViews } from './models'
 import { placeIcons } from './placeIcons'
 
 export interface Place extends PlaceMark {
@@ -200,4 +200,4 @@ export const places: readonly Place[] = (
       source: { name: 'US National Park Service', url: 'https://www.nps.gov/grca/faqs.htm' },
     },
   ] satisfies Place[]
-).map((place) => ({ ...place, modelHeading: modelHeadings[place.id] }))
+).map((place) => ({ ...place, modelView: modelViews[place.id] }))

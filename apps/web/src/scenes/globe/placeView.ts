@@ -39,6 +39,8 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
   let current: Pose | undefined
   /** The view to return to. */
   let home: Pose | undefined
+  /** How far the camera may turn away from there, in radians. */
+  let reach = Infinity
   let flight: { from: Pose; to: Pose; start: number; duration: number } | undefined
 
   function look(pose: Pose) {
@@ -87,10 +89,14 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
   })
 
   function turn(change: { heading?: number; pitch?: number; factor?: number }) {
-    if (!current || flight) return
+    if (!current || !home || flight) return
     look({
       ...current,
-      heading: current.heading + (change.heading ?? 0),
+      heading: clamp(
+        current.heading + (change.heading ?? 0),
+        home.heading - reach,
+        home.heading + reach,
+      ),
       pitch: clamp(current.pitch + (change.pitch ?? 0), ...pitches),
       range: clamp(current.range * (change.factor ?? 1), ...ranges),
     })
@@ -147,9 +153,9 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
     active: () => Boolean(current),
     /**
      * Flies to a place from wherever the camera is. `model` tells how high the middle of the
-     * model there is and from which side to look at it, in degrees.
+     * model there is, from which side to look at it and how far to turn from there, in degrees.
      */
-    enter(place: Spot, model?: { middle: number; heading: number }) {
+    enter(place: Spot, model?: { middle: number; heading: number; reach?: number }) {
       controls.enableInputs = false
       const { latitude, longitude, height } = camera.positionCartographic
       const from = current ?? {
@@ -168,6 +174,7 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
         longitude: east,
         aim: model?.middle ?? 0,
       }
+      reach = CesiumMath.toRadians(model?.reach ?? Infinity)
       fly(from, home, flightTime)
     },
     /** Returns to the view that the flight ended with. */
