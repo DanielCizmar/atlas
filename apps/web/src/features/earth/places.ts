@@ -35,10 +35,10 @@ export const places: readonly Place[] = [
   {
     id: 'great-wall',
     name: 'Great Wall',
-    latitude: 40.3598,
-    longitude: 116.02,
+    latitude: 40.6767,
+    longitude: 117.2444,
     icon: placeIcons['great-wall'],
-    text: 'With all its branches, the wall measures 21,196 km. Different dynasties built its parts over more than 2,000 years. This is the section at Badaling, near Beijing.',
+    text: 'With all its branches, the wall measures 21,196 km. Different dynasties built its parts over more than 2,000 years. This is the section at Jinshanling.',
     source: {
       name: 'ChinaCulture.org',
       url: 'https://en.chinaculture.org/info/2012-08/14/content_438457.htm',

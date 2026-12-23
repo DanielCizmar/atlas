@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { places } from '../src/features/earth/places'
+import { places, type Place } from '../src/features/earth/places'
 import { desktops, overlaps, phones } from './overlaps'
 
 test.beforeEach(async ({ page }) => {
@@ -64,18 +64,49 @@ test('hides the icons and ignores unknown places', async ({ page }) => {
 test('keeps the text about a place clear of the controls', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // The longest texts, at night, when there is one more line.
-  const longest = [...places].sort((a, b) => b.text.length - a.text.length).slice(0, 3)
+  const size = ({ text, source }: Place) => text.length + source.name.length
+  const longest = [...places].sort((a, b) => size(b) - size(a)).slice(0, 3)
   for (const { id, longitude } of longest) {
     const midnight = new Date(Date.UTC(2026, 11, 21, 24) - (longitude / 15) * 3_600_000)
     await page.goto(`/earth/${id}?v=1&t=${midnight.toISOString()}`)
     await expect(page.getByText('It is night there')).toBeVisible()
     for (const [width, height] of isMobile ? phones : desktops) {
       await page.setViewportSize({ width, height })
+      await expect(page.locator('.photo .ready')).toBeVisible()
       await expect.poll(() => overlaps(page), `${id} at ${width} × ${height}`).toEqual([])
+      expect(
+        await page.locator('.close-up').evaluate((el) => el.scrollWidth <= el.clientWidth),
+        `${id} fits the width of ${width}`,
+      ).toBe(true)
       const [tools, controls] = await Promise.all(
         ['.tools', '.controls'].map((panel) => page.locator(panel).boundingBox()),
       )
       expect(controls!.y).toBeGreaterThan(tools!.y + tools!.height)
     }
   }
+})
+
+test('enlarges the photo with its credit', async ({ page, isMobile }) => {
+  const large: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/photos/taj-mahal.webp')) large.push(request.url())
+  })
+  await page.goto('/earth/taj-mahal')
+  await page.getByRole('button', { name: 'Enlarge the photo of Taj Mahal' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Photo of Taj Mahal' })
+  await expect(dialog.getByRole('img')).toBeVisible()
+  await expect(dialog.getByRole('link', { name: 'CC BY-SA 4.0' })).toBeVisible()
+  await expect.poll(() => large.length).toBe(1)
+  // Escape closes the photo first and keeps the place.
+  if (isMobile) await dialog.getByRole('button', { name: 'Close' }).click()
+  else await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(/\/earth\/taj-mahal$/)
+})
+
+test('keeps the text when the photo is missing', async ({ page }) => {
+  await page.route('**/photos/**', (route) => route.abort())
+  await page.goto('/earth/uluru')
+  await expect(page.getByText('It rises 348')).toBeVisible()
+  await expect(page.locator('.photo')).toHaveCount(0)
 })

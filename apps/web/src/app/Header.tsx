@@ -70,7 +70,10 @@ export function Header() {
           its usual orientation. It leaves out visiting spacecraft, and the angles of its solar
           arrays are illustrative.
         </p>
-        <p>Country names and disputed areas follow Natural Earth.</p>
+        <p>
+          Country names and disputed areas follow Natural Earth. Photos of places come from
+          Wikimedia Commons, with the author and licence under each one.
+        </p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
           NASA Blue Marble <ArrowUpRight />
         </a>
