@@ -40,6 +40,20 @@ export function sunDirection(utc: number): Direction {
   return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)]
 }
 
+/** Sine of the Sun's elevation above the horizon at a place, in degrees north and east. */
+export function sunHeight(utc: number, latitude: number, longitude: number) {
+  const [x, y, z] = sunDirection(utc)
+  const lat = latitude * radians
+  const lon = longitude * radians
+  return Math.cos(lat) * (x * Math.cos(lon) + y * Math.sin(lon)) + Math.sin(lat) * z
+}
+
+/** The next time when the Sun is two hours short of its highest point over a longitude. */
+export function nextMorning(utc: number, longitude: number) {
+  const ahead = subsolarPoint(utc).longitude - (longitude + 30)
+  return utc + ((((ahead % 360) + 360) % 360) / 15) * 3_600_000
+}
+
 /** Spherical interpolation between unit vectors, `t` from 0 (a) to 1 (b). */
 export function blendDirections(a: Direction, b: Direction, t: number): Direction {
   const dot = Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))

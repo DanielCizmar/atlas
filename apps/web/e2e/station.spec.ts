@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { dragGlobe } from './drag'
+import { desktops, overlaps, phones } from './overlaps'
 
 const { elements } = JSON.parse(readFileSync('src/domain/orbit/iss.fixture.json', 'utf8')) as {
   elements: unknown
@@ -120,44 +121,14 @@ test('keeps the facts clear of the controls', async ({ page, isMobile }) => {
   await expect(dots(page).first()).toBeAttached()
   const list = page.getByRole('list', { name: 'Parts of the station' })
   const parts = await list.getByRole('button').allTextContents()
-  const phones = [
-    [390, 664],
-    [360, 640],
-    [320, 640],
-    [740, 360],
-    [844, 390],
-  ]
-  const desktops = [
-    [1024, 600],
-    [1024, 768],
-    [1280, 640],
-    [1366, 768],
-  ]
-  for (const [width, height] of (isMobile ? phones : desktops) as [number, number][]) {
+  for (const [width, height] of isMobile ? phones : desktops) {
     await page.setViewportSize({ width, height })
-    // Pairs of panels that share any area.
-    const overlaps = () =>
-      page.evaluate(() => {
-        const boxes = ['.back', '.readout h1', '.station-details', '.controls', '.timebar'].map(
-          (selector) =>
-            [selector, document.querySelector(selector)!.getBoundingClientRect()] as const,
-        )
-        return boxes.flatMap(([a, p], i) =>
-          boxes
-            .slice(i + 1)
-            .filter(
-              ([, q]) =>
-                p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom,
-            )
-            .map(([b]) => `${a} ${b}`),
-        )
-      })
     for (const label of parts) {
       await list.getByRole('button', { name: label }).click()
-      await expect.poll(overlaps, `${label} at ${width} × ${height}`).toEqual([])
+      await expect.poll(() => overlaps(page), `${label} at ${width} × ${height}`).toEqual([])
     }
     expect(
-      await page.locator('.station-details').evaluate((el) => {
+      await page.locator('.close-up').evaluate((el) => {
         const { bottom, right } = el.getBoundingClientRect()
         return bottom <= innerHeight && right <= innerWidth
       }),

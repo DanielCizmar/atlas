@@ -60,6 +60,8 @@ czm_material czm_getMaterial(czm_materialInput surface) {
         }
     }
 
+    clouds *= 1. - 0.75 * clearing * near;
+
     // Regional detail spans 33.75 W to 56.25 E and the equator to 78.75 N.
     // Fade at the geographic edges and as the camera leaves the menu.
     if (hasDetail && cover > 0.) {

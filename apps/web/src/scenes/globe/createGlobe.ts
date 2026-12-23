@@ -16,10 +16,13 @@ import type { EarthView } from '../../domain/share/link'
 import { createCountryHighlight } from './countryHighlight'
 import { createDetailTiles } from './detailTiles'
 import { createOrbitLayer } from './orbitLayer'
+import { createPlaceLayer, type PlaceMark } from './placeLayer'
+import { createPlaceView } from './placeView'
 import { createStationView, type StationEvents } from './stationView'
 import type { PartId } from './stationParts'
 import { createSurfaceTiles } from './surfaceTiles'
 import { warmLighting } from './warmLighting'
+import { warmTiles } from './warmTiles'
 import source from './earth.glsl?raw'
 
 // WebGL decodes an <img> again on the main thread while uploading it, which blocks a phone for
@@ -127,6 +130,8 @@ export async function createGlobe(
         lightTiles: Material.DefaultImageId,
         tileMask: Material.DefaultImageId,
         hasTiles: false,
+        // Thins the clouds near Earth, so that a place stays visible.
+        clearing: 0,
         tileSpan: 1,
         tileWindow: new Cartesian2(1, 1),
         tileCentre: new Cartesian2(),
@@ -215,6 +220,8 @@ export async function createGlobe(
     revealed = true
     container.classList.add('rendered')
     reveal()
+    visitPlace()
+    if (!preview && onPlace && !place) stopWarming ??= warmTiles(scene)
     // Optional extras for the other view, once they no longer compete with the first frame.
     if (startInMenu)
       loadMap('earth-water.webp')
@@ -233,10 +240,12 @@ export async function createGlobe(
   const heightAt = (pixels: number) => radius * (Math.hypot(1, distanceScale() / pixels) - 1)
   const radiusAt = (height: number) => distanceScale() / Math.sqrt((1 + height / radius) ** 2 - 1)
 
+  const places = createPlaceLayer(container, scene)
   const countries = createCountryHighlight(
     container,
     scene,
     () => CesiumMath.toRadians(radius) * (distanceScale() / camera.positionCartographic.height),
+    (x, y) => Boolean(places.at(x, y)),
   )
 
   const orbit = createOrbitLayer(
@@ -272,6 +281,29 @@ export async function createGlobe(
     onLost: () => compose(false),
   })
 
+  const placeView = createPlaceView(scene, () => motion.matches)
+  /** The place that the app wants in view. */
+  let place: PlaceMark | undefined
+  let onPlace: ((id: string) => void) | undefined
+  let placeDetail = false
+  let stopWarming: (() => void) | undefined
+  function showPlaceDetail(at?: PlaceMark) {
+    if (at) stopWarming?.()
+    if (Boolean(at) === placeDetail) return
+    placeDetail = Boolean(at)
+    surface.uniforms.clearing = at ? 1 : 0
+    tiles.show(placeDetail, at)
+    detail.show(at && (() => place ?? at))
+  }
+  /** Sets off once Earth is visible and any other flight is over. */
+  function visitPlace() {
+    if (!place || preview !== false || stopAnimation || !revealed) return
+    countries.setActive(false)
+    places.show({ only: place.id })
+    showPlaceDetail(place)
+    placeView.enter(place)
+  }
+
   function layout(pixels: number, previewRadius: number) {
     const { clientWidth: w, clientHeight: h } = container
     const x = mobile.matches ? 0 : w * 0.52 - previewRadius - w / 2
@@ -286,12 +318,14 @@ export async function createGlobe(
     surface.uniforms.cover = cover
   }
   function report() {
-    if (preview || stopAnimation) return
+    if (preview || stopAnimation || placeView.active()) return
     const { latitude, longitude } = camera.positionCartographic
     onPosition(formatCoordinates(CesiumMath.toDegrees(latitude), CesiumMath.toDegrees(longitude)))
   }
   function compose(animate: boolean) {
     station.release()
+    placeView.release()
+    places.show('none')
     stranded = false
     stopAnimation?.()
     stopAnimation = undefined
@@ -321,6 +355,8 @@ export async function createGlobe(
       CesiumMath.negativePiToPi(start.longitude - CesiumMath.toRadians(end.longitude)),
     )
     const deltaLat = CesiumMath.toDegrees(start.latitude) - end.latitude
+    const fromHeading = CesiumMath.negativePiToPi(camera.heading)
+    const fromPitch = camera.pitch
     const fromCover = cover
     const fromRadius = radiusAt(start.height)
     const startTime = performance.now()
@@ -341,6 +377,11 @@ export async function createGlobe(
           end.latitude + deltaLat * (1 - eased),
           heightAt(pixels),
         ),
+        orientation: {
+          heading: fromHeading * (1 - eased),
+          pitch: CesiumMath.lerp(fromPitch, -CesiumMath.PI_OVER_TWO, eased),
+          roll: 0,
+        },
       })
       scene.requestRender()
       if (t === 1) {
@@ -348,7 +389,11 @@ export async function createGlobe(
         stopAnimation = undefined
         controls.enableInputs = !preview
         countries.setActive(!preview)
+        showPlaceDetail()
+        if (!preview) places.show('all')
         report()
+        visitPlace()
+        if (!preview && onPlace && revealed && !place) stopWarming ??= warmTiles(scene)
       }
     }
     if (duration) stopAnimation = scene.preUpdate.addEventListener(draw)
@@ -442,6 +487,11 @@ export async function createGlobe(
     const { left, top } = widget.canvas.getBoundingClientRect()
     return !preview && !stopAnimation && orbit.isMarkerAt(event.clientX - left, event.clientY - top)
   }
+  function placeAt(event: PointerEvent) {
+    if (preview || stopAnimation) return
+    const { left, top } = widget.canvas.getBoundingClientRect()
+    return places.at(event.clientX - left, event.clientY - top)
+  }
   let press: { x: number; y: number } | undefined
   widget.canvas.addEventListener(
     'pointerdown',
@@ -455,7 +505,9 @@ export async function createGlobe(
     (event) => {
       const open = !event.buttons && Boolean(onSatellite) && isSatelliteAt(event)
       orbit.highlight(open)
-      widget.canvas.style.cursor = open ? 'pointer' : ''
+      const under = event.buttons || event.pointerType === 'touch' ? undefined : placeAt(event)
+      places.hint(under ?? null)
+      widget.canvas.style.cursor = open || under ? 'pointer' : ''
       if (!press || !event.buttons || !controls.enableInputs) return
       if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return
       press = undefined
@@ -470,6 +522,8 @@ export async function createGlobe(
     'pointerup',
     (event) => {
       if (press && isSatelliteAt(event)) onSatellite?.()
+      const under = press && placeAt(event)
+      if (under) onPlace?.(under)
       press = undefined
     },
     { signal: input.signal },
@@ -496,8 +550,11 @@ export async function createGlobe(
     stopSun()
     stopFollowing()
     stopReporting()
+    stopWarming?.()
     input.abort()
     countries.destroy()
+    places.destroy()
+    placeView.destroy()
     orbit.destroy()
     station.destroy()
     tiles.destroy()
@@ -539,11 +596,12 @@ export async function createGlobe(
   return {
     reset() {
       if (station.active()) station.reset()
+      else if (placeView.active()) placeView.reset()
       else compose(false)
     },
     /** The explorer camera, or nothing while the menu or a transition is showing. */
     view(): EarthView | undefined {
-      if (preview || stopAnimation) return
+      if (preview || stopAnimation || placeView.active()) return
       const { latitude, longitude, height } = camera.positionCartographic
       return {
         latitude: CesiumMath.toDegrees(latitude),
@@ -608,6 +666,25 @@ export async function createGlobe(
     showLines(shown: { orbit: boolean; track: boolean }) {
       orbit.setLines(shown)
     },
+    /** Marks places on the globe. `opened` is called when one is clicked or tapped. */
+    markPlaces(marks: readonly PlaceMark[], opened?: (id: string) => void) {
+      places.set(marks)
+      onPlace = opened
+      if (!marks.length) widget.canvas.style.cursor = ''
+    },
+    /** Points out a place without moving the camera. */
+    hintPlace(id: string | null) {
+      places.hint(id)
+    },
+    /** Flies to a place, or back up above it when passed nothing. */
+    showPlace(next: PlaceMark | null) {
+      const last = place
+      place = next ?? undefined
+      if (next) return visitPlace()
+      if (!last || !placeView.active()) return
+      target = { ...last, altitude: heightAt(wholeGlobe()) / 1000 }
+      compose(true)
+    },
     /** What to show for the country under the pointer. */
     showCountries(shown: { names: boolean; outlines: boolean }) {
       countries.show(shown)
@@ -622,6 +699,10 @@ export async function createGlobe(
     zoom(inward: boolean) {
       if (station.active()) {
         station.zoom(inward ? 0.7 : 1 / 0.7)
+        return
+      }
+      if (placeView.active()) {
+        placeView.zoom(inward ? 0.7 : 1 / 0.7)
         return
       }
       if (!controls.enableInputs) return

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml)
 
-**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. Orbital shows the ISS, its orbit and when it will pass over each place on its track. Click the station to see it up close.
+**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. Icons mark famous places: click one to fly there. Orbital shows the ISS, its orbit and when it will pass over each place on its track. Click the station to see it up close.
 
 [Feature plan](PLAN.md) · [Architecture](docs/architecture.md) · [API draft](docs/api.md) · [Credits](docs/architecture.md#credits)
 
@@ -14,7 +14,7 @@
 docker compose up --build
 ```
 
-Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth** or **Orbital**. Drag to rotate and scroll or pinch to zoom. Daylight follows the Sun for the selected UTC time. Clouds and city lights are static images, except close to the ISS, where clouds come from recent satellite pictures. **Share** gives a link that reopens the same time and camera.
+Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth** or **Orbital**. Drag to rotate and scroll or pinch to zoom. Daylight follows the Sun for the selected UTC time. Clouds and city lights are static images, except close to the ISS and famous places, where clouds come from recent satellite pictures. **Share** gives a link that reopens the same time and camera.
 
 ## Project structure
 

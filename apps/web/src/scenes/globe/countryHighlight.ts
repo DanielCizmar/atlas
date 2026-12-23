@@ -25,6 +25,8 @@ export function createCountryHighlight(
   container: HTMLElement,
   scene: Scene,
   pixelsPerDegree: () => number,
+  /** Whether something else on the globe reacts at this point. */
+  isTaken: (x: number, y: number) => boolean,
 ) {
   const outline = svg('svg')
   outline.setAttribute('class', 'country-outline')
@@ -198,6 +200,7 @@ export function createCountryHighlight(
   function lookAt(event: PointerEvent) {
     const { left, top } = canvas.getBoundingClientRect()
     pointer = new Cartesian2(event.clientX - left, event.clientY - top)
+    if (isTaken(pointer.x, pointer.y)) return clear()
     touch = event.pointerType === 'touch'
     moved = true
     update()

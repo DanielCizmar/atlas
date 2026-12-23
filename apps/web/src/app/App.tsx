@@ -5,6 +5,7 @@ import type { Globe } from '../scenes/globe/createGlobe'
 import { OrbitalControls } from '../features/orbital/OrbitalControls'
 import { useStation } from '../features/orbital/useStation'
 import { EarthControls } from '../features/earth/EarthControls'
+import { places } from '../features/earth/places'
 import { Menu } from './Menu'
 import { Header } from './Header'
 import { clock, useClockState } from './clock'
@@ -15,7 +16,8 @@ export function App() {
   const { pathname } = useLocation()
   const closeUp = pathname === '/orbital/iss'
   const orbital = pathname === '/orbital' || closeUp
-  const preview = pathname !== '/earth' && !orbital
+  const place = places.find(({ id }) => pathname === `/earth/${id}`)
+  const preview = pathname !== '/earth' && !place && !orbital
   const [globe, setGlobe] = useState<Globe | null>(null)
   const [position, setPosition] = useState('')
   const quality = useQuality()
@@ -37,9 +39,9 @@ export function App() {
   useEffect(() => {
     document.title = preview
       ? 'ATLAS · Digital Observatory'
-      : `${closeUp ? 'ISS' : orbital ? 'Orbital' : 'Earth'} · ATLAS`
+      : `${closeUp ? 'ISS' : orbital ? 'Orbital' : (place?.name ?? 'Earth')} · ATLAS`
     globe?.setPreview(preview)
-  }, [globe, preview, orbital, closeUp])
+  }, [globe, preview, orbital, closeUp, place])
   return (
     <main className={preview ? 'home' : 'viewer'}>
       <div className="stars" aria-hidden="true" />
@@ -51,6 +53,16 @@ export function App() {
         <Route
           path="/earth"
           element={<EarthControls globe={globe} position={position} notice={notice} />}
+        />
+        <Route
+          path="/earth/:place"
+          element={
+            place ? (
+              <EarthControls globe={globe} place={place} position={position} notice={notice} />
+            ) : (
+              <Navigate to="/earth" replace />
+            )
+          }
         />
         <Route
           path="/orbital"

@@ -21,8 +21,8 @@ const entries = [
 export function StationDetails({ model, wait, part, onPart, onHint }: Props) {
   const { text, source } = part ? parts[part] : overview
   return (
-    <div className="station-details">
-      <div className="station-story" aria-live="polite">
+    <div className="close-up">
+      <div className="story" aria-live="polite">
         {part ? <h2>{parts[part].name}</h2> : <p>{overview.size}</p>}
         <p>
           {text}

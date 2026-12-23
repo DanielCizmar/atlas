@@ -3,11 +3,12 @@ import { Share2 } from 'lucide-react'
 import { clock } from '../../app/clock'
 import { encodeEarthLink } from '../../domain/share/link'
 import type { Globe } from '../../scenes/globe/createGlobe'
+import type { Place } from './places'
 import { Popover } from '../viewer/Popover'
 
 type Status = '' | 'copied' | 'manual'
 
-export function ShareMenu({ globe }: { globe: Globe | null }) {
+export function ShareMenu({ globe, place }: { globe: Globe | null; place?: Place | undefined }) {
   const [url, setUrl] = useState('')
   const [live, setLive] = useState(true)
   const [status, setStatus] = useState<Status>('')
@@ -15,10 +16,15 @@ export function ShareMenu({ globe }: { globe: Globe | null }) {
   // The Web Share and Clipboard APIs need HTTPS or localhost.
   const canShare = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches
 
+  const where = place ? 'at the same place' : 'with the same camera'
+
   function capture() {
     const { live } = clock.getState()
-    const query = encodeEarthLink({ time: live ? 'now' : clock.now(), view: globe?.view() })
-    setUrl(`${location.origin}/earth?${query}`)
+    const query = encodeEarthLink({
+      time: live ? 'now' : clock.now(),
+      view: place ? undefined : globe?.view(),
+    })
+    setUrl(`${location.origin}/earth${place ? `/${place.id}` : ''}?${query}`)
     setLive(live)
     setStatus('')
   }
@@ -39,8 +45,8 @@ export function ShareMenu({ globe }: { globe: Globe | null }) {
         <label htmlFor="share-url">Link to this view</label>
         <p>
           {live
-            ? 'Opens at the reader’s current time with the same camera.'
-            : 'Opens at this exact UTC time with the same camera, paused.'}
+            ? `Opens at the reader’s current time ${where}.`
+            : `Opens at this exact UTC time ${where}, paused.`}
         </p>
         <input
           ref={field}

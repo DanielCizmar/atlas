@@ -2,9 +2,9 @@
 
 ATLAS is a browser-based 3D observatory for exploring Earth and space, simulating events and planning observations. The first demo follows the ISS from Earth, finds a pass over a chosen location and plays it from a shared link.
 
-**Current state · v0.2 complete.** The menu at `/`, Earth at `/earth` and the first part of Orbital at `/orbital` work locally, checked on desktop, mobile emulation and a physical phone. The clock can pause, change speed and seek, daylight follows it, and a shared link reopens the same time and view on another device. The [startup budget](docs/architecture.md#extension-points) is met in emulation; the production build has not been timed on a physical phone. Clouds and city lights are illustrative, except in the ISS close-up, which streams daily clouds and a sharper surface from NASA GIBS. A scheduled job publishes ISS elements to the `data` branch. No deployment or server exists yet.
+**Current state · v0.2 complete.** The menu at `/`, Earth at `/earth` and the first part of Orbital at `/orbital` work locally, checked on desktop, mobile emulation and a physical phone. The clock can pause, change speed and seek, daylight follows it, and a shared link reopens the same time and view on another device. The [startup budget](docs/architecture.md#extension-points) is met in emulation; the production build has not been timed on a physical phone. Clouds and city lights are illustrative, except close to the ISS and famous places, which stream daily clouds and a sharper surface from NASA GIBS. A scheduled job publishes ISS elements to the `data` branch. No deployment or server exists yet.
 
-**Next work.** v0.3 is in progress. [F09](docs/plan/orbital.md#f09-orbital-mechanics), the [F08 ISS view](docs/plan/orbital.md#f08-satellite-tracking) and the [F25](docs/plan/shared.md#f25-reality-jump) follow camera are done: Orbital shows the station, its orbit and a ground track with clock times, checked in desktop Chrome and phone emulation. The camera flies to the ISS and follows it until the globe is dragged. A click on the ISS opens a 3D model of the station with facts. Next, check v0.3 against its exit criteria on a real phone. Keep the existing menu framing, stable first render and reversible transition.
+**Next work.** v0.3 is in progress. [F09](docs/plan/orbital.md#f09-orbital-mechanics), the [F08 ISS view](docs/plan/orbital.md#f08-satellite-tracking) and the [F25](docs/plan/shared.md#f25-reality-jump) follow camera are done: Orbital shows the station, its orbit and a ground track with clock times, checked in desktop Chrome and phone emulation. The camera flies to the ISS and follows it until the globe is dragged. A click on the ISS opens a 3D model of the station with facts. [F30 Famous places](docs/plan/earth.md#f30-famous-places) adds landmarks to Earth: icons, flights and texts are done, photos come next. Then check v0.3 against its exit criteria on a real phone. Keep the existing menu framing, stable first render and reversible transition.
 
 ## How to use this plan
 
@@ -20,7 +20,7 @@ Features [after 1.0](#after-10) keep their entries for later planning. Checklist
 
 ## Features
 
-- **[Earth](docs/plan/earth.md)** — [F01 Realistic Earth](docs/plan/earth.md#f01-realistic-earth) · [F02 Day & Night](docs/plan/earth.md#f02-day--night)
+- **[Earth](docs/plan/earth.md)** — [F01 Realistic Earth](docs/plan/earth.md#f01-realistic-earth) · [F02 Day & Night](docs/plan/earth.md#f02-day--night) · [F30 Famous places](docs/plan/earth.md#f30-famous-places)
 - **[Orbital](docs/plan/orbital.md)** — [F08 Satellite Tracking](docs/plan/orbital.md#f08-satellite-tracking) · [F09 Orbital Mechanics](docs/plan/orbital.md#f09-orbital-mechanics)
 - **[Sky](docs/plan/sky.md)** — [F12 Stars & Constellations](docs/plan/sky.md#f12-stars--constellations) · [F13 Sky Mode](docs/plan/sky.md#f13-sky-mode) · [F14 Above Me](docs/plan/sky.md#f14-above-me)
 - **[Solar System](docs/plan/solar-system.md)** — [F15 Moon & Planets](docs/plan/solar-system.md#f15-moon--planets), used by Sky and Moments

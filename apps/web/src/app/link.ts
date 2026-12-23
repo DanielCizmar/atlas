@@ -15,20 +15,21 @@ export function useEarthLink(globe: Globe | null) {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    if (pathname !== '/earth' || !search) return
+    if (!/^\/earth(\/|$)/.test(pathname) || !search) return
     const { link, ignored } = parseEarthLink(search)
     if (link.time === 'now') clock.returnToNow()
     else {
       clock.seek(link.time)
       clock.pause()
     }
-    setPending(link.view)
+    // A place brings its own view.
+    if (pathname === '/earth') setPending(link.view)
     setNotice(
       ignored.length
         ? 'Parts of this link were invalid, so the default view is shown for them.'
         : '',
     )
-    void navigate('/earth', { replace: true })
+    void navigate(pathname, { replace: true })
   }, [pathname, search, navigate])
 
   useEffect(() => {

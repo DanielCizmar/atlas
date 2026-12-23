@@ -16,6 +16,18 @@ Improve the existing globe without changing the menu framing or interrupting nav
 
 **Verify** — Compare the same coastal view at two quality levels. Check the first visible frame, missing detail maps, missing country names, repeated menu returns and camera responsiveness on desktop and a physical phone.
 
+## F30 Famous places
+
+Mark famous landmarks on the globe and fly to them, with a short sourced text about each. Added at the user's request during v0.3.
+
+**Inputs** — [F01](earth.md#f01-realistic-earth) and the surface tiles of the [station view](orbital.md#f08-satellite-tracking).
+
+- [x] **v0.3** · Part 1: icons for 17 places, a list by name, the flight down and back, a text with its source, a shareable address and a shortcut to daylight.
+- [ ] **v0.3** · Part 2: a photo of each place with its author and licence, loaded when the place opens.
+- [ ] **v0.3** · Part 3: 3D models for a few landmarks where a free model exists.
+
+**Verify** — Open a place from its icon, the list and a direct link. Check a place at night, overlapping icons in Europe, dragging that starts on an icon and the text on small screens.
+
 ## F02 Day & Night
 
 Show the sunlit hemisphere for the selected time in the Earth viewer.

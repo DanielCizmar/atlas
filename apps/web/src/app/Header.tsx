@@ -54,14 +54,14 @@ export function Header() {
         </button>
         <h2 id="about">About ATLAS</h2>
         <p>
-          ATLAS is a 3D observatory for the web. Earth shows day and night. Orbital shows where the
-          ISS is, where it has been and where it goes next.
+          ATLAS is a 3D observatory for the web. Earth shows day and night and flies to famous
+          places. Orbital shows where the ISS is, where it has been and where it goes next.
         </p>
         <p>
           Daylight follows the Sun's computed position for the selected time. Clouds and city lights
-          are static images, except close to the ISS, where clouds come from recent satellite
-          pictures. The clock shows the selected time in UTC. The time panel can pause, speed up or
-          change it.
+          are static images, except close to the ISS and to famous places, where clouds come from
+          recent satellite pictures. Over a place they are thinned to keep the ground visible. The
+          clock shows the selected time in UTC. The time panel can pause, speed up or change it.
         </p>
         <p>
           The ISS position is calculated, not measured live. It is usually within a few seconds of
@@ -90,7 +90,7 @@ export function Header() {
           ISS model · NASA, simplified <ArrowUpRight />
         </a>
         <a href="https://earthdata.nasa.gov/gibs">
-          Imagery close to the ISS · NASA GIBS <ArrowUpRight />
+          Imagery close to Earth · NASA GIBS <ArrowUpRight />
         </a>
         <a href="https://github.com/DanielCizmar/atlas">
           Project on GitHub <ArrowUpRight />

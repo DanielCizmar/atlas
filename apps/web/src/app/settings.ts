@@ -57,5 +57,6 @@ export const countries = {
     outlines: createSwitch('atlas.orbital.countryOutlines', false),
   },
 }
+export const placeIconsShown = createSwitch('atlas.places', true)
 export const orbitLine = createSwitch('atlas.orbital.orbit', true)
 export const groundTrackLine = createSwitch('atlas.orbital.groundTrack', true)

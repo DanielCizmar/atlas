@@ -9,7 +9,7 @@ import { DisplayMenu, type DisplayToggle } from './DisplayMenu'
 interface Props {
   globe: Globe | null
   /** Where the link in the corner leads. The menu by default. */
-  back?: { to: string; label: string }
+  back?: { to: string; label: string } | undefined
   /** The fastest clock speed that this view can show. */
   maxRate?: Rate
   label: string

@@ -264,7 +264,7 @@ test('remembers the display quality between visits', async ({ page }) => {
 
 test('names and outlines the country under the pointer or a tap', async ({ page, isMobile }) => {
   const loaded = page.waitForResponse('**/data/countries.json')
-  await page.goto('/earth?v=1&at=27,28,20000')
+  await page.goto('/earth?v=1&at=24,29,20000')
   await expect(page.locator('.surface.rendered canvas')).toBeVisible()
   await loaded
   const name = page.locator('.country-name')
@@ -297,14 +297,14 @@ test('names and outlines the country under the pointer or a tap', async ({ page,
 
 test('finds a tiny country from beside it', async ({ page, isMobile }) => {
   const loaded = page.waitForResponse('**/data/countries.json')
-  await page.goto('/earth?v=1&at=41.9,12.45,1500')
+  await page.goto('/earth?v=1&at=43.94,12.46,1500')
   await expect(page.locator('.surface.rendered canvas')).toBeVisible()
   await loaded
   const { width, height } = page.viewportSize()!
   const [x, y] = [width / 2 + 9, height / 2 - 6]
   if (isMobile) await page.touchscreen.tap(x, y)
   else await page.mouse.move(x, y)
-  await expect(page.locator('.country-name')).toHaveText('Vatican City')
+  await expect(page.locator('.country-name')).toHaveText('San Marino')
   await expect(page.locator('.country-outline')).toHaveCSS('opacity', '1')
 })
 

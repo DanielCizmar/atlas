@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { blendDirections, subsolarPoint, sunDirection, type Direction } from './sun'
+import {
+  blendDirections,
+  nextMorning,
+  subsolarPoint,
+  sunDirection,
+  sunHeight,
+  type Direction,
+} from './sun'
 
 const rad = Math.PI / 180
 
@@ -90,5 +97,27 @@ describe('blendDirections', () => {
     for (const step of steps) expect(Math.hypot(...step)).toBeCloseTo(1, 12)
     expect(steps[5]?.[2]).toBeCloseTo(1, 12)
     expect(steps[10]).toEqual([-1, 0, 0])
+  })
+})
+
+describe('daylight at a place', () => {
+  const utc = Date.UTC(2026, 11, 21, 20)
+
+  it('is highest below the Sun and lowest on the far side', () => {
+    const { latitude, longitude } = subsolarPoint(utc)
+    expect(sunHeight(utc, latitude, longitude)).toBeCloseTo(1, 9)
+    expect(sunHeight(utc, -latitude, longitude + 180)).toBeCloseTo(-1, 9)
+  })
+
+  it('finds the next morning within a day', () => {
+    for (const longitude of [-122.5, -0.1, 78, 151.2]) {
+      const morning = nextMorning(utc, longitude)
+      expect(morning).toBeGreaterThanOrEqual(utc)
+      expect(morning - utc).toBeLessThan(86_400_000)
+      const away = subsolarPoint(morning).longitude - longitude
+      expect((away + 360) % 360).toBeCloseTo(30, 0)
+      // High enough even in the northern winter.
+      expect(sunHeight(morning, 51.2, longitude)).toBeGreaterThan(0.1)
+    }
   })
 })
