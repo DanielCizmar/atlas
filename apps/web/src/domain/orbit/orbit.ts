@@ -23,6 +23,8 @@ export interface OrbitState {
   readonly position: Position
   /** Kilometres per second in the inertial TEME frame, so without Earth's rotation. */
   readonly speed: number
+  /** The same velocity along Earth-fixed axes. The direction in which the satellite flies. */
+  readonly velocity: Position
 }
 
 /** A ground track point: WGS84 degrees, longitude first as in GeoJSON. */
@@ -56,6 +58,7 @@ export function stateAt(elements: Elements, utc: number): OrbitState | undefined
   const { x, y, z } = eciToEcf(teme.position, sidereal)
   const { latitude, longitude, height } = eciToGeodetic(teme.position, sidereal)
   const { velocity } = teme
+  const along = eciToEcf(velocity, sidereal)
   return {
     utc,
     latitude: degreesLat(latitude),
@@ -63,6 +66,7 @@ export function stateAt(elements: Elements, utc: number): OrbitState | undefined
     altitude: height,
     position: [x, y, z],
     speed: Math.hypot(velocity.x, velocity.y, velocity.z),
+    velocity: [along.x, along.y, along.z],
   }
 }
 

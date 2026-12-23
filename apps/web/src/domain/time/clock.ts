@@ -18,6 +18,7 @@ export const MIN_UTC = Date.UTC(1900, 0, 1)
 export const MAX_UTC = Date.UTC(2100, 11, 31, 23, 59, 59, 999)
 
 export const RATES = [1, 60, 3600, 86400] as const
+export type Rate = (typeof RATES)[number]
 
 const clamp = (utc: number) => Math.min(MAX_UTC, Math.max(MIN_UTC, utc))
 

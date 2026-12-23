@@ -205,6 +205,8 @@ test('pauses, seeks and returns the shared clock to live', async ({ page, isMobi
 
 test('keeps the globe clear of the time panel on phones', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The panel is always open on larger screens.')
+  // The longest date there is makes the panel's first row the tightest.
+  await page.clock.install({ time: new Date('2026-09-30T12:00:00Z') })
   await page.setViewportSize({ width: 360, height: 660 })
   await page.goto('/earth')
   await expect(page.locator('.surface.rendered canvas')).toBeVisible()

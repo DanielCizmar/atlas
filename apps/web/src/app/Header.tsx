@@ -65,7 +65,8 @@ export function Header() {
         <p>
           The ISS position is calculated, not measured live. It is usually within a few seconds of
           flight. Altitude is above the WGS84 ellipsoid. Speed leaves out Earth's rotation. The
-          camera follows the ISS until you drag the globe.
+          camera follows the ISS until you drag the globe. Up close, the station is a 3D model in
+          its usual orientation.
         </p>
         <p>Country names and disputed areas follow Natural Earth.</p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
@@ -82,6 +83,9 @@ export function Header() {
         </a>
         <a href="https://celestrak.org/">
           ISS orbital data · CelesTrak <ArrowUpRight />
+        </a>
+        <a href="https://github.com/nasa/NASA-3D-Resources">
+          ISS model · NASA, simplified <ArrowUpRight />
         </a>
         <a href="https://github.com/DanielCizmar/atlas">
           Project on GitHub <ArrowUpRight />

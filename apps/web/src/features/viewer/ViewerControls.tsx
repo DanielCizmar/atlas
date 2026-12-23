@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft, LocateFixed, Minus, Plus } from 'lucide-react'
 import { Link } from 'react-router'
+import type { Rate } from '../../domain/time/clock'
 import type { Globe } from '../../scenes/globe/createGlobe'
 import { TimeControls } from '../time/TimeControls'
 import { DisplayMenu, type DisplayToggle } from './DisplayMenu'
 
 interface Props {
   globe: Globe | null
+  /** Where the link in the corner leads. The menu by default. */
+  back?: { to: string; label: string }
+  /** The fastest clock speed that this view can show. */
+  maxRate?: Rate
   label: string
   centerLabel: string
   /** For a button that switches following on and off. */
@@ -22,6 +27,8 @@ interface Props {
 /** The frame shared by modules that use the globe. */
 export function ViewerControls({
   globe,
+  back = { to: '/', label: 'Modules' },
+  maxRate,
   label,
   centerLabel,
   centered,
@@ -32,8 +39,8 @@ export function ViewerControls({
 }: Props) {
   return (
     <section className="module" aria-label={label}>
-      <Link className="back flex items-center gap-2" to="/">
-        <ArrowLeft size={17} /> Modules
+      <Link className="back flex items-center gap-2" to={back.to}>
+        <ArrowLeft size={17} /> {back.label}
       </Link>
       <div className="readout">{readout}</div>
       <div className="controls flex flex-col gap-2">
@@ -54,7 +61,7 @@ export function ViewerControls({
         {children}
         <DisplayMenu toggles={toggles} />
       </div>
-      <TimeControls />
+      <TimeControls maxRate={maxRate} />
     </section>
   )
 }

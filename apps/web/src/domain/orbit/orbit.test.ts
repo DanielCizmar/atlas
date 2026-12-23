@@ -110,6 +110,22 @@ describe('stateAt', () => {
     }
   })
 
+  it('gives the velocity along Earth-fixed axes', () => {
+    const at = iss.epoch + 3_600_000
+    const { position, velocity, speed } = stateAt(iss, at)!
+    const before = stateAt(iss, at - 1000)!.position
+    const after = stateAt(iss, at + 1000)!.position
+    // Movement over the turning Earth, plus the turn itself.
+    const turn = 7.292115e-5
+    const expected = [
+      (after[0] - before[0]) / 2 - turn * position[1],
+      (after[1] - before[1]) / 2 + turn * position[0],
+      (after[2] - before[2]) / 2,
+    ]
+    expect(distance(velocity, expected)).toBeLessThan(0.01)
+    expect(Math.hypot(...velocity)).toBeCloseTo(speed, 9)
+  })
+
   it('stops at the edges of the usable window', () => {
     for (const side of [-1, 1]) {
       expect(isUsable(iss, iss.epoch + side * USABLE_MS)).toBe(true)

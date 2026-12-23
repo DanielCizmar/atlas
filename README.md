@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml)
 
-**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. Orbital shows the ISS, its orbit and when it will pass over each place on its track.
+**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. Orbital shows the ISS, its orbit and when it will pass over each place on its track. Click the station to see it up close.
 
 [Feature plan](PLAN.md) · [Architecture](docs/architecture.md) · [API draft](docs/api.md) · [Credits](docs/architecture.md#credits)
 

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { ChevronUp, Pause, Play } from 'lucide-react'
 import { clock, useClock } from '../../app/clock'
-import { MAX_UTC, MIN_UTC, RATES } from '../../domain/time/clock'
+import { MAX_UTC, MIN_UTC, RATES, type Rate } from '../../domain/time/clock'
 import {
   formatLocal,
   formatLongDate,
@@ -19,7 +19,7 @@ const speeds: Record<(typeof RATES)[number], string> = {
   86400: '1 day',
 }
 
-export function TimeControls() {
+export function TimeControls({ maxRate = 86_400 }: { maxRate?: Rate | undefined }) {
   const { state, utc } = useClock()
   const picker = useRef<HTMLInputElement>(null)
   const { date, time } = utcParts(utc)
@@ -85,6 +85,7 @@ export function TimeControls() {
                   name="speed"
                   value={rate}
                   checked={state.rate === rate}
+                  disabled={rate > maxRate}
                   onChange={() => clock.setRate(rate)}
                 />
                 <span>{speeds[rate]}</span>

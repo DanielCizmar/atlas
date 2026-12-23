@@ -2,7 +2,7 @@
 
 [Plan](../../PLAN.md) · [Shared rules](../../PLAN.md#shared-rules) · [API draft](../api.md)
 
-Route `/orbital`. Shows the ISS.
+Routes `/orbital`, which shows the ISS above Earth, and `/orbital/iss`, which shows the station up close.
 
 ## F08 Satellite Tracking
 
@@ -11,6 +11,7 @@ Find and follow the ISS, then browse catalogued satellite groups and debris.
 **Inputs** — [F09](orbital.md#f09-orbital-mechanics) for each rendered position. Start with one shared orbital fixture.
 
 - [x] **v0.3** · Load ISS elements from the [scheduled snapshot](../api.md#static-data-snapshots) and pass them to F09. Select the ISS on the existing globe and show epoch, source, age and SIMULATION.
+- [x] **v0.3** · Open the ISS from its marker. Fly to a 3D model in its flight orientation above the real position, lit by the Sun and darkened in Earth's shadow. Offer sourced facts and named parts. _Added on request on 23 December 2026. Visiting spacecraft and the real angles of the solar arrays are left out and labelled._
 - [ ] **v0.5** · Add Starlink, GPS, Galileo and other available groups. Filter by category and orbital class. Limit visible objects and labels by device capability.
 - [ ] **v0.5** · Add the catalogued debris subset as a group that is off by default. Deduplicate catalogue IDs, distinguish debris visually and label coverage as partial.
 

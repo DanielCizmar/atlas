@@ -1,0 +1,153 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { dragGlobe } from './drag'
+
+const { elements } = JSON.parse(readFileSync('src/domain/orbit/iss.fixture.json', 'utf8')) as {
+  elements: unknown
+}
+const snapshot = {
+  data: [elements],
+  meta: { source: 'CelesTrak', fetchedAt: '2026-12-22T12:00:00Z' },
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: Date.parse('2026-12-22T18:00:00Z') })
+  await page.route('**/data/orbits/stations.json', (route) => route.fulfill({ json: snapshot }))
+})
+
+const title = (page: Page) => page.getByRole('heading', { name: 'International Space Station' })
+/** Shown once the model is ready and the camera has arrived. */
+const dots = (page: Page) => page.locator('.part.visible')
+const fromCentre = async (page: Page) => {
+  const { width, height } = page.viewportSize()!
+  const box = await page.locator('.satellite.visible').boundingBox()
+  return box ? Math.hypot(box.x - width / 2, box.y - height / 2) : Infinity
+}
+
+test('opens the station from its marker and flies back', async ({ page }) => {
+  await page.goto('/orbital')
+  await page.locator('.surface canvas').evaluate((el) => el.setAttribute('data-original', 'yes'))
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+  const { width, height } = page.viewportSize()!
+  await page.mouse.click(width / 2, height / 2)
+  await expect(page).toHaveURL(/\/orbital\/iss$/)
+  await expect(title(page)).toBeVisible()
+  await expect(dots(page).first()).toBeAttached()
+  await expect(page.locator('.satellite')).not.toBeVisible()
+
+  // Turning the station keeps it in view.
+  await dragGlobe(page, 60, 20)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect(page).toHaveURL(/\/orbital\/iss$/)
+  await expect(dots(page).first()).toBeAttached()
+
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/orbital$/)
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+  await expect(page.locator('.surface canvas')).toHaveAttribute('data-original', 'yes')
+  await expect(page.getByRole('button', { name: 'Follow the ISS' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+
+test('shows facts and turns to a part of the station', async ({ page, isMobile }) => {
+  await page.goto('/orbital/iss')
+  await expect(dots(page).first()).toBeAttached()
+  await expect(page.getByText('about 90% as strong')).toBeVisible()
+  await page.getByRole('button', { name: 'Next fact' }).click()
+  await expect(page.getByText('16 sunrises')).toBeVisible()
+
+  await page.getByLabel('Part of the station').selectOption('Cupola')
+  await expect(page.getByRole('heading', { name: 'Cupola' })).toBeVisible()
+  await expect(page.locator('[data-part="cupola"]')).toHaveClass(/visible/)
+  await expect(page.locator('[data-part="cupola"]')).toHaveClass(/selected/)
+  await page.getByRole('button', { name: 'Back to facts' }).click()
+  await expect(page.getByText('16 sunrises')).toBeVisible()
+
+  if (isMobile) await page.getByRole('button', { name: 'Time controls' }).click()
+  await expect(page.getByRole('radio', { name: '1 h', exact: true })).toBeDisabled()
+})
+
+test('keeps the facts clear of the controls', async ({ page, isMobile }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/orbital/iss')
+  await expect(dots(page).first()).toBeAttached()
+  const part = page.getByLabel('Part of the station')
+  const parts = await part.locator('option').allTextContents()
+  const phones = [
+    [390, 664],
+    [360, 640],
+    [320, 640],
+    [740, 360],
+    [844, 390],
+  ]
+  const desktops = [
+    [1024, 600],
+    [1024, 768],
+    [1280, 640],
+    [1366, 768],
+  ]
+  for (const [width, height] of (isMobile ? phones : desktops) as [number, number][]) {
+    await page.setViewportSize({ width, height })
+    // Pairs of panels that share any area.
+    const overlaps = () =>
+      page.evaluate(() => {
+        const boxes = ['.back', '.readout h1', '.station-details', '.controls', '.timebar'].map(
+          (selector) =>
+            [selector, document.querySelector(selector)!.getBoundingClientRect()] as const,
+        )
+        return boxes.flatMap(([a, p], i) =>
+          boxes
+            .slice(i + 1)
+            .filter(
+              ([, q]) =>
+                p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom,
+            )
+            .map(([b]) => `${a} ${b}`),
+        )
+      })
+    for (const label of parts) {
+      await part.selectOption(label)
+      await expect.poll(overlaps, `${label} at ${width} × ${height}`).toEqual([])
+    }
+    expect(
+      await page.locator('.station-details').evaluate((el) => {
+        const { bottom, right } = el.getBoundingClientRect()
+        return bottom <= innerHeight && right <= innerWidth
+      }),
+    ).toBe(true)
+  }
+})
+
+test('leaves Earth usable after leaving from up close', async ({ page }) => {
+  await page.goto('/earth')
+  await page.getByRole('link', { name: 'Modules' }).click()
+  await page.getByRole('link', { name: 'Orbital' }).click()
+  await page.getByRole('link', { name: 'See it up close' }).click()
+  await expect(dots(page).first()).toBeAttached()
+  // Straight to the menu and to Earth, without the flight back.
+  await page.evaluate(() => history.go(-2))
+  await expect(page).toHaveURL(/\/$/)
+  await page.getByRole('link', { name: 'Earth' }).click()
+  const origin = page.getByText('27.00° N / 28.00° E')
+  await expect(origin).toBeVisible()
+  await dragGlobe(page, 70, 40)
+  await expect(origin).toBeHidden()
+})
+
+test('explains a missing model and a time without a position', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/models/*.glb', (route) => route.fulfill({ status: 404 }))
+  await page.goto('/orbital/iss')
+  await expect(page.getByText('The 3D model could not load.')).toBeVisible()
+  await expect(page.getByText('about 90% as strong')).toBeVisible()
+  await page
+    .getByRole('group', { name: 'Simulation time' })
+    .locator('input[type="datetime-local"]')
+    .fill('2027-03-01T12:00')
+  await expect(page.getByText('The ISS position is known only from')).toBeVisible()
+  await page.getByRole('link', { name: 'Orbital' }).click()
+  await expect(page.getByRole('heading', { name: 'ISS', exact: true })).toBeVisible()
+})

@@ -31,6 +31,7 @@ export function Popover({ label, icon, disabled, onOpen, children }: Props) {
       className="popover"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return
+        event.preventDefault()
         setOpen(false)
         toggle.current?.focus()
       }}

@@ -14,6 +14,8 @@ import type { Elements } from '../../domain/orbit/elements'
 import type { EarthView } from '../../domain/share/link'
 import { createCountryHighlight } from './countryHighlight'
 import { createOrbitLayer } from './orbitLayer'
+import { createStationView, type StationEvents } from './stationView'
+import type { PartId } from './stationParts'
 import source from './earth.glsl?raw'
 
 // WebGL decodes an <img> again on the main thread while uploading it, which blocks a phone for
@@ -231,6 +233,22 @@ export async function createGlobe(
     () => distanceScale() / Math.max(camera.positionCartographic.height / 1000 - 500, 100),
   )
 
+  let satellite: Elements | null = null
+  /** Set while the app wants the station itself in view. */
+  let closeUp: StationEvents | undefined
+  let onSatellite: (() => void) | undefined
+  // Leaving Orbital from up close strands the camera, so the next view must frame Earth again.
+  let stranded = false
+  const wholeGlobe = () => Math.min(container.clientWidth, container.clientHeight) * 0.37
+  const station = createStationView(container, scene, now, {
+    small: () => !highDetail || quality === 'low',
+    reducedMotion: () => motion.matches,
+    focalLength: distanceScale,
+    onClose: orbit.conceal,
+    onLeft: () => compose(false),
+    onLost: () => compose(false),
+  })
+
   function layout(pixels: number, previewRadius: number) {
     const { clientWidth: w, clientHeight: h } = container
     const x = mobile.matches ? 0 : w * 0.52 - previewRadius - w / 2
@@ -250,6 +268,8 @@ export async function createGlobe(
     onPosition(formatCoordinates(CesiumMath.toDegrees(latitude), CesiumMath.toDegrees(longitude)))
   }
   function compose(animate: boolean) {
+    station.release()
+    stranded = false
     stopAnimation?.()
     stopAnimation = undefined
     controls.enableInputs = false
@@ -265,9 +285,9 @@ export async function createGlobe(
       ? radiusAt(shared.altitude * 1000)
       : preview
         ? previewRadius
-        : Math.min(w, h) * 0.37
+        : wholeGlobe()
     // A followed satellite keeps moving during the flight, so its end is looked up every frame.
-    const moving = !preview && !shared && Boolean(onRelease)
+    const moving = !preview && !shared && Boolean(onRelease || closeUp)
     let end = (moving && orbit.position()) || {
       longitude: shared?.longitude ?? (preview ? (mobile.matches ? 12 : -13) : 28),
       latitude: shared?.latitude ?? (preview ? (mobile.matches ? 60 : 39) : 27),
@@ -328,7 +348,8 @@ export async function createGlobe(
   /** What is left of the distance to the satellite when following started or time jumped. */
   let offset: { latitude: number; longitude: number; start: number } | undefined
   function follow() {
-    const at = onRelease && !preview && !stopAnimation ? orbit.position() : undefined
+    if (station.active()) return
+    const at = (onRelease || closeUp) && !preview && !stopAnimation ? orbit.position() : undefined
     if (!at) {
       followedAt = undefined
       return
@@ -342,19 +363,29 @@ export async function createGlobe(
       !followedAt ||
       Math.abs(at.latitude - followedAt.latitude) > jump ||
       Math.abs(wrapDegrees(at.longitude - followedAt.longitude)) > jump
+    const apart = Math.hypot(
+      from.latitude - at.latitude,
+      wrapDegrees(from.longitude - at.longitude),
+    )
     if (jumped)
-      offset = motion.matches
-        ? undefined
-        : {
-            latitude: from.latitude - at.latitude,
-            longitude: wrapDegrees(from.longitude - at.longitude),
-            start: performance.now(),
-          }
+      offset =
+        motion.matches || apart < 0.05
+          ? undefined
+          : {
+              latitude: from.latitude - at.latitude,
+              longitude: wrapDegrees(from.longitude - at.longitude),
+              start: performance.now(),
+            }
     followedAt = at
     let left = 0
     if (offset) {
       left = 1 - ease(Math.min(1, (performance.now() - offset.start) / flightTime))
       if (left === 0) offset = undefined
+    }
+    if (closeUp && satellite && revealed && !offset) {
+      countries.setActive(false)
+      station.enter(satellite, closeUp)
+      return
     }
     const to = {
       latitude: at.latitude + (offset?.latitude ?? 0) * left,
@@ -372,12 +403,22 @@ export async function createGlobe(
   const stopFollowing = scene.preUpdate.addEventListener(follow)
   /** Lands on the satellite when following starts during a flight or before the first frame. */
   function redirect() {
-    if (preview === false && onRelease && orbit.position() && (stopAnimation || !revealed))
+    if (
+      preview === false &&
+      (onRelease || closeUp) &&
+      orbit.position() &&
+      (stopAnimation || !revealed)
+    )
       compose(revealed)
   }
 
-  // Dragging takes the camera back. Scrolling, pinching and taps do not.
+  // Dragging takes the camera back. Scrolling, pinching and taps do not. A tap on the satellite
+  // opens it. Its marker lets the pointer through, so dragging can start on top of it.
   const input = new AbortController()
+  function isSatelliteAt(event: PointerEvent) {
+    const { left, top } = widget.canvas.getBoundingClientRect()
+    return !preview && !stopAnimation && orbit.isMarkerAt(event.clientX - left, event.clientY - top)
+  }
   let press: { x: number; y: number } | undefined
   widget.canvas.addEventListener(
     'pointerdown',
@@ -389,12 +430,24 @@ export async function createGlobe(
   widget.canvas.addEventListener(
     'pointermove',
     (event) => {
+      const open = !event.buttons && Boolean(onSatellite) && isSatelliteAt(event)
+      orbit.highlight(open)
+      widget.canvas.style.cursor = open ? 'pointer' : ''
       if (!press || !event.buttons || !controls.enableInputs) return
       if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return
       press = undefined
+      if (closeUp) return
       const released = onRelease
       onRelease = offset = undefined
       released?.()
+    },
+    { signal: input.signal },
+  )
+  widget.canvas.addEventListener(
+    'pointerup',
+    (event) => {
+      if (press && isSatelliteAt(event)) onSatellite?.()
+      press = undefined
     },
     { signal: input.signal },
   )
@@ -423,6 +476,7 @@ export async function createGlobe(
     input.abort()
     countries.destroy()
     orbit.destroy()
+    station.destroy()
     observer.disconnect()
     container.classList.remove('rendered')
     widget.destroy()
@@ -431,7 +485,10 @@ export async function createGlobe(
   signal.addEventListener('abort', destroy)
 
   function setPreview(next: boolean) {
-    if (preview === next) return
+    if (preview === next) {
+      if (stranded) compose(false)
+      return
+    }
     preview = next
     compose(revealed)
   }
@@ -456,7 +513,8 @@ export async function createGlobe(
   if (signal.aborted) return
   return {
     reset() {
-      compose(false)
+      if (station.active()) station.reset()
+      else compose(false)
     },
     /** The explorer camera, or nothing while the menu or a transition is showing. */
     view(): EarthView | undefined {
@@ -475,6 +533,11 @@ export async function createGlobe(
     },
     /** Shows a satellite with its orbit and ground track. `fast` keeps only the orbit. */
     showSatellite(elements: Elements | null, fast: boolean) {
+      satellite = elements
+      if (!elements && station.active()) {
+        station.release()
+        stranded = true
+      }
       orbit.show(elements, fast)
       redirect()
     },
@@ -486,6 +549,27 @@ export async function createGlobe(
       onRelease = released
       if (!released) offset = undefined
       redirect()
+    },
+    /**
+     * Flies down to the station's 3D model once the satellite is known, or back up when passed
+     * nothing.
+     */
+    showCloseUp(events: StationEvents | null) {
+      closeUp = events ?? undefined
+      if (events) redirect()
+      else if (station.active()) station.leave(heightAt(wholeGlobe()))
+      scene.requestRender()
+    },
+    /** Marks a part of the station and turns to it. */
+    selectPart(part: PartId | null) {
+      station.selectPart(part)
+    },
+    /** Calls back when the satellite's marker is clicked or tapped. */
+    onSatellite(listener?: () => void) {
+      onSatellite = listener
+      if (listener) return
+      orbit.highlight(false)
+      widget.canvas.style.cursor = ''
     },
     /** Which of the satellite's lines to draw. The ground track includes its clock times. */
     showLines(shown: { orbit: boolean; track: boolean }) {
@@ -503,6 +587,10 @@ export async function createGlobe(
       scene.requestRender()
     },
     zoom(inward: boolean) {
+      if (station.active()) {
+        station.zoom(inward ? 0.7 : 1 / 0.7)
+        return
+      }
       if (!controls.enableInputs) return
       const height = camera.positionCartographic.height
       const target = CesiumMath.clamp(

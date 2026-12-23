@@ -65,6 +65,8 @@ export function createOrbitLayer(
 
   let elements: Elements | null = null
   let blurred = false
+  let concealed = false
+  let markerPoint: { x: number; y: number } | undefined
   let wanted = { orbit: true, track: true }
   let shown = NaN
   let position: Cartesian3 | undefined
@@ -80,7 +82,7 @@ export function createOrbitLayer(
   function calculate(utc: number) {
     const state = elements && stateAt(elements, utc)
     if (!elements || !state) return hideAll()
-    lines.show = true
+    lines.show = !concealed
     path.show = wanted.orbit
     const metres = ([x, y, z]: readonly [number, number, number]) =>
       new Cartesian3(x * 1000, y * 1000, z * 1000)
@@ -148,16 +150,18 @@ export function createOrbitLayer(
 
   const occluder = new EllipsoidalOccluder(scene.ellipsoid, new Cartesian3(1e9, 0, 0))
   function place(element: HTMLElement, at: Cartesian3 | undefined) {
+    if (concealed) return
     const point =
       at && occluder.isPointVisible(at) ? scene.cartesianToCanvasCoordinates(at) : undefined
     element.classList.toggle('visible', Boolean(point))
     if (point)
       element.style.transform = `translate(${point.x.toFixed(1)}px,${point.y.toFixed(1)}px)`
+    return point && { x: point.x, y: point.y }
   }
   const stopPlacing = scene.postRender.addEventListener(() => {
     if (!elements) return
     occluder.cameraPosition = scene.camera.positionWC
-    place(marker, position)
+    markerPoint = place(marker, position)
     for (const mark of marks) place(mark.element, mark.position)
   })
 
@@ -168,10 +172,25 @@ export function createOrbitLayer(
       elements = next
       blurred = fast
       shown = NaN
-      overlay.hidden = !next
+      overlay.hidden = !next || concealed
+      markerPoint = undefined
       if (next) update()
       else hideAll()
       scene.requestRender()
+    },
+    /** Hides the marker and lines while the station itself is in view. */
+    conceal(next: boolean) {
+      concealed = next
+      overlay.hidden = !elements || next
+      markerPoint = undefined
+      shown = NaN
+      scene.requestRender()
+    },
+    /** Whether a point on the canvas is on the marker, with room for a fingertip. */
+    isMarkerAt: (x: number, y: number) =>
+      Boolean(markerPoint) && Math.hypot(markerPoint!.x - x, markerPoint!.y - 6 - y) < 26,
+    highlight(on: boolean) {
+      marker.classList.toggle('hovered', on)
     },
     /** The drawn position in WGS84 degrees, so a camera and the marker move together. */
     position: () => below,

@@ -13,7 +13,8 @@ import { useEarthLink } from './link'
 
 export function App() {
   const { pathname } = useLocation()
-  const orbital = pathname === '/orbital'
+  const closeUp = pathname === '/orbital/iss'
+  const orbital = pathname === '/orbital' || closeUp
   const preview = pathname !== '/earth' && !orbital
   const [globe, setGlobe] = useState<Globe | null>(null)
   const [position, setPosition] = useState('')
@@ -36,9 +37,9 @@ export function App() {
   useEffect(() => {
     document.title = preview
       ? 'ATLAS · Digital Observatory'
-      : `${orbital ? 'Orbital' : 'Earth'} · ATLAS`
+      : `${closeUp ? 'ISS' : orbital ? 'Orbital' : 'Earth'} · ATLAS`
     globe?.setPreview(preview)
-  }, [globe, preview, orbital])
+  }, [globe, preview, orbital, closeUp])
   return (
     <main className={preview ? 'home' : 'viewer'}>
       <div className="stars" aria-hidden="true" />
@@ -55,6 +56,18 @@ export function App() {
           path="/orbital"
           element={
             <OrbitalControls globe={globe} station={station} failed={failed} onRetry={retry} />
+          }
+        />
+        <Route
+          path="/orbital/iss"
+          element={
+            <OrbitalControls
+              closeUp
+              globe={globe}
+              station={station}
+              failed={failed}
+              onRetry={retry}
+            />
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

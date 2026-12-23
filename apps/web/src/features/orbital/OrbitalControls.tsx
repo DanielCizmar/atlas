@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useClock } from '../../app/clock'
+import { ArrowRight } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { clock, useClock } from '../../app/clock'
 import { countries, groundTrackLine, orbitLine, useSwitch } from '../../app/settings'
+import type { PartId } from '../../scenes/globe/stationParts'
+import type { ModelStatus } from '../../scenes/globe/stationView'
 import { formatCoordinates } from '../../domain/coordinates/format'
 import { describeDistance, formatEpoch } from '../../domain/orbit/format'
 import { isUsable, stateAt, USABLE_MS } from '../../domain/orbit/orbit'
 import type { Globe } from '../../scenes/globe/createGlobe'
+import { StationDetails } from './StationDetails'
 import { ViewerControls } from '../viewer/ViewerControls'
 import type { Station } from './useStation'
 
@@ -22,13 +27,15 @@ const toggles = [
 const FOLLOW_RATE = 60
 
 interface Props {
+  /** Shows the station itself instead of its place above Earth. */
+  closeUp?: boolean
   globe: Globe | null
   station: Station | undefined
   failed: boolean
   onRetry: () => void
 }
 
-export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
+export function OrbitalControls({ closeUp = false, globe, station, failed, onRetry }: Props) {
   const { state: clockState, utc } = useClock()
   const orbit = useSwitch(orbitLine)
   const track = useSwitch(groundTrackLine)
@@ -40,21 +47,57 @@ export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
     globe.follow(() => setFollowing(false))
     return () => globe.follow()
   }, [globe, active])
+  const navigate = useNavigate()
+  const [model, setModel] = useState<ModelStatus>('loading')
+  const [part, setPart] = useState<PartId | null>(null)
+  useEffect(() => {
+    if (!globe) return
+    if (!closeUp) {
+      globe.onSatellite(() => void navigate('/orbital/iss'))
+      return () => globe.onSatellite()
+    }
+    globe.showCloseUp({ onModel: setModel, onPart: setPart })
+    return () => globe.showCloseUp(null)
+  }, [globe, closeUp, navigate])
+  useEffect(() => globe?.selectPart(part), [globe, part])
+  useEffect(() => {
+    if (closeUp && clockState.rate > FOLLOW_RATE) clock.setRate(FOLLOW_RATE)
+  }, [closeUp, clockState.rate])
+  useEffect(() => {
+    if (!closeUp) return
+    const leave = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('dialog[open], .popover-panel')) return
+      void navigate('/orbital')
+    }
+    window.addEventListener('keydown', leave)
+    return () => window.removeEventListener('keydown', leave)
+  }, [closeUp, navigate])
   const elements = station?.elements
   const state = elements && stateAt(elements, utc)
   return (
     <ViewerControls
       globe={globe}
       label="Orbital viewer"
-      toggles={toggles}
-      centerLabel="Follow the ISS"
-      centered={following}
-      onCenter={state && (() => setFollowing(!following))}
+      {...(closeUp
+        ? {
+            back: { to: '/orbital', label: 'Orbital' },
+            maxRate: FOLLOW_RATE,
+            toggles: [],
+            centerLabel: 'Reset view',
+            onCenter: state && (() => globe?.reset()),
+          }
+        : {
+            toggles,
+            centerLabel: 'Follow the ISS',
+            centered: following,
+            onCenter: state && (() => setFollowing(!following)),
+          })}
       readout={
         <>
-          <h1>ISS</h1>
+          <h1>{closeUp ? 'International Space Station' : 'ISS'}</h1>
           {state && <p className="micro">{formatCoordinates(state.latitude, state.longitude)}</p>}
-          {state && (orbit || track) && (
+          {state && !closeUp && (orbit || track) && (
             <ul className="orbit-legend" aria-label="Lines on the globe">
               {orbit && (
                 <li className="orbit-line">
@@ -75,7 +118,8 @@ export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
             </ul>
           )}
           <div className="orbit-notes">
-            {state && (
+            {state && closeUp && <StationDetails model={model} part={part} onPart={setPart} />}
+            {state && !closeUp && (
               <dl className="orbit-facts">
                 <div>
                   <dt>Altitude</dt>
@@ -88,7 +132,12 @@ export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
               </dl>
             )}
             {!station && !failed && <p className="provenance">Loading orbital data…</p>}
-            {station && elements && state && (
+            {state && !closeUp && (
+              <Link className="visit" to="/orbital/iss">
+                See it up close <ArrowRight aria-hidden="true" />
+              </Link>
+            )}
+            {station && elements && state && !closeUp && (
               <p className="provenance">
                 Simulation from {station.source} orbital data for {formatEpoch(elements.epoch)},{' '}
                 {describeDistance(elements.epoch, utc)}.
@@ -100,7 +149,7 @@ export function OrbitalControls({ globe, station, failed, onRetry }: Props) {
                   The orbital data is far from this time, so the position is less accurate.
                 </p>
               )}
-              {state && following && tooFast && (
+              {state && !closeUp && following && tooFast && (
                 <p className="notice">The camera follows the ISS at up to 1 min per second.</p>
               )}
               {elements && !state && (
