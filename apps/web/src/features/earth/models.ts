@@ -2,22 +2,30 @@ import type { ModelView } from '../../scenes/globe/placeLayer'
 
 /** Places with a 3D model and the side from which it looks best. */
 export const modelViews: Partial<Record<string, ModelView>> = {
-  'eiffel-tower': { heading: 20 },
-  'pyramids-of-giza': { heading: -51 },
-  'great-wall': { heading: 0 },
-  'taj-mahal': { heading: 20 },
-  'statue-of-liberty': { heading: 0 },
-  'christ-the-redeemer': { heading: 12 },
+  'eiffel-tower': { heading: 20, size: [0.6, 1.2] },
+  'pyramids-of-giza': { heading: -51, size: [2.7, 0.32] },
+  'great-wall': { heading: 0, size: [1.4, 0.82] },
+  'taj-mahal': { heading: 20, size: [1.7, 0.88] },
+  'statue-of-liberty': { heading: 0, size: [0.92, 1.35] },
+  'christ-the-redeemer': { heading: 12, size: [0.8, 1.1] },
   // Only this side was scanned.
   colosseum: { heading: 0, reach: 28 },
   'sydney-opera-house': { heading: 15 },
-  'easter-island': { heading: 15 },
+  'easter-island': { heading: 15, size: [0.7, 0.95] },
   'angkor-wat': { heading: 15 },
-  'golden-gate-bridge': { heading: 55 },
+  'golden-gate-bridge': { heading: 55, size: [1.8, 0.4] },
   stonehenge: { heading: 0 },
+  'machu-picchu': { heading: -120, size: [1.5, 0.64] },
+  'mount-fuji': { heading: 0 },
+  kilimanjaro: { heading: 0 },
+  uluru: { heading: 10, size: [1.5, 0.2] },
+  'grand-canyon': { heading: -70, size: [1.5, 0.23] },
 }
 
-/** Models made by others, all under CC BY 4.0. `scripts/landmark_models.mjs` builds the pyramids. */
+/**
+ * Models made by others, all under CC BY 4.0. `scripts/landmark_models.mjs` builds the pyramids and
+ * the landscapes.
+ */
 export const modelCredits = [
   {
     name: 'Eiffel Tower',

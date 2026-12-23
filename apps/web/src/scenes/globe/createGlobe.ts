@@ -17,7 +17,7 @@ import { createCountryHighlight } from './countryHighlight'
 import { createDetailTiles } from './detailTiles'
 import { createOrbitLayer } from './orbitLayer'
 import { createPlaceLayer, type PlaceMark } from './placeLayer'
-import { createPlaceModel, modelMiddle } from './placeModel'
+import { createPlaceModel, modelSize } from './placeModel'
 import { createPlaceView } from './placeView'
 import { createStationView, type StationEvents } from './stationView'
 import type { PartId } from './stationParts'
@@ -320,7 +320,11 @@ export async function createGlobe(
     const { id, modelView } = place
     if (modelView) void placeModel.load(`/models/places/${id}.glb`, place)
     else placeModel.clear()
-    placeView.enter(place, modelView && { middle: modelMiddle, ...modelView })
+    const [width, height] = modelView?.size ?? [1.5, 0.45]
+    placeView.enter(
+      place,
+      modelView && { ...modelView, width: width * modelSize, height: height * modelSize },
+    )
   }
 
   function layout(pixels: number, previewRadius: number) {

@@ -6,6 +6,8 @@ export interface ModelView {
   heading: number
   /** How far the camera may turn to each side, for models that are incomplete behind. */
   reach?: number
+  /** Width and height in units of the file, for models that are not about 1.5 by 0.45. */
+  size?: readonly [width: number, height: number]
 }
 
 /** A spot to mark on the globe, in WGS84 degrees. */

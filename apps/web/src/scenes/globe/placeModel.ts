@@ -14,9 +14,7 @@ import { sunDirection } from '../../domain/astronomy/sun'
  * Models are one unit in size with their base at zero. Landmarks would be invisible from this far,
  * so they stand this many metres large.
  */
-const size = 130_000
-/** Where the camera aims to have the whole model in the picture, in metres. */
-export const modelMiddle = size * 0.4
+export const modelSize = 130_000
 const riseTime = 900
 const sinkTime = 350
 const ease = (t: number) => 1 - (1 - t) ** 3
@@ -86,7 +84,7 @@ export function createPlaceModel(
     if (grown === before) return
     if (!before) onVisible(true)
     if (!grown) return remove()
-    Matrix4.multiplyByUniformScale(base, Math.max(1, size * ease(grown)), model.modelMatrix)
+    Matrix4.multiplyByUniformScale(base, Math.max(1, modelSize * ease(grown)), model.modelMatrix)
     scene.requestRender()
   })
 

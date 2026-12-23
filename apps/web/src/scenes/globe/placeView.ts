@@ -6,6 +6,7 @@ import {
   Transforms,
   type Scene,
 } from 'cesium'
+import { frameCloseUp, type Extent } from '../../domain/framing/closeUp'
 
 export interface Spot {
   latitude: number
@@ -19,15 +20,28 @@ interface Pose extends Spot {
   range: number
   /** Height above the ground at which the camera aims, in metres. */
   aim: number
+  /** How far right of and above the middle of the screen that point is, in fractions of `range`. */
+  right: number
+  up: number
 }
 
 const flightTime = 2600
 const turnTime = 900
 /** Low enough to see the horizon, high enough for 500 m imagery to stay sharp. */
-const resting = { heading: 0, pitch: CesiumMath.toRadians(-40), range: 700_000 }
+const resting = {
+  heading: 0,
+  pitch: CesiumMath.toRadians(-40),
+  range: 700_000,
+  aim: 0,
+  right: 0,
+  up: 0,
+}
 /** Lower, to see the front of a model instead of its roof. */
-const besideModel = CesiumMath.toRadians(-24)
-const ranges = [350_000, 2_000_000] as const
+const besideModel = { pitch: CesiumMath.toRadians(-22), range: 480_000 }
+const farthest = 2_000_000
+const nearest = 350_000
+/** Models reach up to 160 km from their middle, and the camera has to stay outside. */
+const nearestToModel = 240_000
 const pitches = [CesiumMath.toRadians(-89.9), CesiumMath.toRadians(-14)] as const
 const ease = (t: number) => t * t * t * (10 + t * (-15 + 6 * t))
 const clamp = CesiumMath.clamp
@@ -39,8 +53,7 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
   let current: Pose | undefined
   /** The view to return to. */
   let home: Pose | undefined
-  /** How far the camera may turn away from there, in radians. */
-  let reach = Infinity
+  let model: (Extent & { heading: number; reach?: number }) | undefined
   let flight: { from: Pose; to: Pose; start: number; duration: number } | undefined
 
   function look(pose: Pose) {
@@ -51,9 +64,27 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
       ),
       new HeadingPitchRange(pose.heading, pose.pitch, pose.range),
     )
+    camera.moveLeft(pose.right * pose.range)
+    camera.moveDown(pose.up * pose.range)
     // The rest of the globe reads the camera in Earth's own frame.
     camera.lookAtTransform(Matrix4.IDENTITY)
     scene.requestRender()
+  }
+
+  /** The view to rest in at a place. It depends on the screen's current size. */
+  function restAt({ latitude, longitude }: Spot): Pose {
+    const place = { ...resting, latitude, longitude }
+    if (!model) return place
+    const { clientWidth: width, clientHeight: height } = canvas
+    const focal = Math.max(width, height) / (2 * Math.tan(Math.PI / 6))
+    const { pitch, range } = besideModel
+    return {
+      ...place,
+      ...frameCloseUp(model, { width, height, focal }, pitch, range),
+      heading: CesiumMath.toRadians(model.heading),
+      pitch,
+      aim: model.height / 2,
+    }
   }
 
   function fly(from: Pose, to: Pose, duration: number) {
@@ -82,6 +113,8 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
       pitch: CesiumMath.lerp(from.pitch, to.pitch, tilt),
       range: from.range * (to.range / from.range) ** eased + climb * 4 * eased * (1 - eased),
       aim: CesiumMath.lerp(from.aim, to.aim, tilt),
+      right: CesiumMath.lerp(from.right, to.right, tilt),
+      up: CesiumMath.lerp(from.up, to.up, tilt),
     })
     if (t < 1) return
     flight = undefined
@@ -90,6 +123,7 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
 
   function turn(change: { heading?: number; pitch?: number; factor?: number }) {
     if (!current || !home || flight) return
+    const reach = CesiumMath.toRadians(model?.reach ?? Infinity)
     look({
       ...current,
       heading: clamp(
@@ -98,8 +132,18 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
         home.heading + reach,
       ),
       pitch: clamp(current.pitch + (change.pitch ?? 0), ...pitches),
-      range: clamp(current.range * (change.factor ?? 1), ...ranges),
+      range: clamp(
+        current.range * (change.factor ?? 1),
+        model ? nearestToModel : nearest,
+        farthest,
+      ),
     })
+  }
+
+  function reset() {
+    if (!current || !home || flight) return
+    home = restAt(home)
+    fly(current, home, turnTime)
   }
 
   // Cesium's own controls would slide the globe away from the place.
@@ -148,14 +192,22 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
     },
     { signal, passive: false },
   )
+  // The text moves to another side of the model when a phone is turned.
+  window.matchMedia('(orientation: portrait)').addEventListener(
+    'change',
+    () => {
+      if (model) reset()
+    },
+    { signal },
+  )
 
   return {
     active: () => Boolean(current),
     /**
-     * Flies to a place from wherever the camera is. `model` tells how high the middle of the
-     * model there is, from which side to look at it and how far to turn from there, in degrees.
+     * Flies to a place from wherever the camera is. `beside` tells how large the model there is,
+     * from which side to look at it and how far to turn from there, in degrees.
      */
-    enter(place: Spot, model?: { middle: number; heading: number; reach?: number }) {
+    enter(place: Spot, beside?: typeof model) {
       controls.enableInputs = false
       const { latitude, longitude, height } = camera.positionCartographic
       const from = current ?? {
@@ -165,22 +217,15 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onAr
         pitch: pitches[0],
         range: height,
         aim: 0,
+        right: 0,
+        up: 0,
       }
-      const { latitude: north, longitude: east } = place
-      home = {
-        ...resting,
-        ...(model && { pitch: besideModel, heading: CesiumMath.toRadians(model.heading) }),
-        latitude: north,
-        longitude: east,
-        aim: model?.middle ?? 0,
-      }
-      reach = CesiumMath.toRadians(model?.reach ?? Infinity)
+      model = beside
+      home = restAt(place)
       fly(from, home, flightTime)
     },
     /** Returns to the view that the flight ended with. */
-    reset() {
-      if (current && home && !flight) fly(current, home, turnTime)
-    },
+    reset,
     zoom: (factor: number) => turn({ factor }),
     /** Hands the camera back where it is. */
     release() {

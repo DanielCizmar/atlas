@@ -5,10 +5,12 @@
 //
 //   node landmark_models.mjs SOURCES TARGET [NAME ...]
 //
-// SOURCES holds the downloads listed as `modelCredits` in features/earth/models.ts, named after
-// the places. The pyramids and the pedestal of the Statue of Liberty are built here. Results have
-// +Y up, north towards -Z, their base at zero and a size of about one.
+// SOURCES holds the results of terrain_data.mjs and the downloads listed as `modelCredits` in
+// features/earth/models.ts, named after the places. The pyramids and the pedestal of the Statue of
+// Liberty are built here. Results have +Y up, north towards -Z, their base at zero and a size of
+// about one.
 import console from 'node:console'
+import { readFileSync } from 'node:fs'
 import process from 'node:process'
 import { Document, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
@@ -589,6 +591,62 @@ function pedestal([x, top, z]) {
   return shape
 }
 
+/**
+ * A round piece of real terrain from a square grid of heights and a picture of the same square,
+ * north up. `side` is the width of the square in metres, `part` how much of it to keep and `raise`
+ * exaggerates the relief.
+ */
+async function terrain(name, { side, part = 0.99, raise, earth, count = 150_000, ...options }) {
+  const file = readFileSync(`${sources}/${name}-height.f32`)
+  const heights = new Float32Array(new Uint8Array(file).buffer)
+  const last = Math.sqrt(heights.length) - 1
+  const height = (u, v) => {
+    const [x, y] = [u * last, v * last]
+    const [i, k] = [Math.min(last - 1, Math.floor(x)), Math.min(last - 1, Math.floor(y))]
+    const at = (a, b) => heights[(k + b) * (last + 1) + i + a]
+    const [s, t] = [x - i, y - k]
+    return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t
+  }
+  const cells = Math.min(last, 440)
+  const [position, normal, uv, index] = [[], [], [], []]
+  const e = 1 / last
+  for (let k = 0; k <= cells; k++)
+    for (let i = 0; i <= cells; i++) {
+      // Bends the square grid into a disc, so that the edge is smooth.
+      const [a, b] = [(i / cells) * 2 - 1, (k / cells) * 2 - 1]
+      const [x, z] = [a * Math.sqrt(1 - (b * b) / 2), b * Math.sqrt(1 - (a * a) / 2)]
+      const [u, v] = [0.5 + (x * part) / 2, 0.5 + (z * part) / 2]
+      position.push((u - 0.5) * side, height(u, v) * raise, (v - 0.5) * side)
+      const slope = raise / (2 * e * side)
+      const east = (height(u - e, v) - height(u + e, v)) * slope
+      const south = (height(u, v - e) - height(u, v + e)) * slope
+      const length = Math.hypot(east, 1, south)
+      normal.push(east / length, 1 / length, south / length)
+      uv.push(u, v)
+      if (i === cells || k === cells) continue
+      const n = k * (cells + 1) + i
+      index.push(n, n + cells + 1, n + 1, n + 1, n + cells + 1, n + cells + 2)
+    }
+  const doc = new Document()
+  const buffer = doc.createBuffer()
+  const accessor = (type, array) =>
+    doc.createAccessor().setType(type).setArray(array).setBuffer(buffer)
+  const picture = doc
+    .createTexture()
+    .setMimeType('image/png')
+    .setImage(readFileSync(`${sources}/${name}-color.png`))
+  const primitive = doc
+    .createPrimitive()
+    .setAttribute('POSITION', accessor('VEC3', new Float32Array(position)))
+    .setAttribute('NORMAL', accessor('VEC3', new Float32Array(normal)))
+    .setAttribute('TEXCOORD_0', accessor('VEC2', new Float32Array(uv)))
+    .setIndices(accessor('SCALAR', new Uint32Array(index)))
+    .setMaterial(doc.createMaterial().setBaseColorTexture(picture))
+  doc.createScene().addChild(doc.createNode().setMesh(doc.createMesh().addPrimitive(primitive)))
+  await reduce(doc, count, 0.0008)
+  await finishScan(name, doc, earth, { wide: 0.7, texture: 2048, ...options })
+}
+
 const recipes = {
   async 'pyramids-of-giza'(name) {
     const doc = new Document()
@@ -694,6 +752,12 @@ const recipes = {
     crop(doc, ([x, y, z]) => x > -16 && x < 27 && z > -16 && z < 10 && y < 30)
     await write(name, doc, { wide: 0.75, size: 1.1, dull: false })
   },
+  'machu-picchu': (name) => terrain(name, { side: 4000, part: 0.85, raise: 1.2, earth: '#4a4233' }),
+  'mount-fuji': (name) => terrain(name, { side: 26_000, part: 0.8, raise: 1.7, earth: '#453d36' }),
+  kilimanjaro: (name) => terrain(name, { side: 44_000, raise: 2, earth: '#4b4036' }),
+  uluru: (name) => terrain(name, { side: 5500, part: 0.85, raise: 1.8, earth: '#7a4327' }),
+  'grand-canyon': (name) =>
+    terrain(name, { side: 18_000, part: 0.85, raise: 1.5, earth: '#7d5038' }),
   async 'christ-the-redeemer'(name) {
     const doc = await read(name)
     await reduce(doc, 60_000, 0.0004)

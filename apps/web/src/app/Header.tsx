@@ -75,7 +75,15 @@ export function Header() {
           Country names and disputed areas follow Natural Earth. Photos of places come from
           Wikimedia Commons, with the author and licence under each one. 3D models of landmarks are
           greatly enlarged. They are cropped or simplified, some with added colours and
-          surroundings.
+          surroundings. Mountains and canyons are real terrain with exaggerated heights.
+        </p>
+        <p className="provenance">
+          Terrain was produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus
+          Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA;
+          all rights reserved. The organisations in charge of the Copernicus programme by law or by
+          delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Its
+          colours contain modified Copernicus Sentinel data 2018–2021, 2023. Grand Canyon heights:
+          U.S. Geological Survey, National Geospatial Program.
         </p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
           NASA Blue Marble <ArrowUpRight />
