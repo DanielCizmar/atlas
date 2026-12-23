@@ -13,6 +13,8 @@ const snapshot = {
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: Date.parse('2026-12-22T18:00:00Z') })
   await page.route('**/data/orbits/stations.json', (route) => route.fulfill({ json: snapshot }))
+  // Tests must not depend on NASA's server. Without tiles the local map stays in place.
+  await page.route('https://gibs.earthdata.nasa.gov/**', (route) => route.abort())
 })
 
 const title = (page: Page) => page.getByRole('heading', { name: 'International Space Station' })
@@ -49,6 +51,41 @@ test('opens the station from its marker and flies back', async ({ page }) => {
     'aria-pressed',
     'true',
   )
+})
+
+test('streams a sharper Earth only while the station is in view', async ({ page }) => {
+  let tiles = 0
+  const layers = new Set<string>()
+  await page.route('https://gibs.earthdata.nasa.gov/**', (route) => {
+    tiles++
+    layers.add(route.request().url().split('/best/')[1]!.split('/')[0]!)
+    return route.fulfill({ path: 'public/textures/earth-water.webp', contentType: 'image/webp' })
+  })
+  await page.goto('/orbital')
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+  expect(tiles).toBe(0)
+  const { width, height } = page.viewportSize()!
+  await page.mouse.click(width / 2, height / 2)
+  await expect(dots(page).first()).toBeAttached()
+  await expect.poll(() => tiles).toBeGreaterThan(0)
+  expect(layers).toContain('BlueMarble_ShadedRelief_Bathymetry')
+  expect(layers).toContain('VIIRS_NOAA20_CorrectedReflectance_TrueColor')
+  await expect(page.getByRole('link', { name: 'NASA GIBS' })).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+  await expect(page.getByRole('link', { name: 'NASA GIBS' })).not.toBeVisible()
+})
+
+test('waits for the view to load, but not for a server that never answers', async ({ page }) => {
+  await page.route('https://gibs.earthdata.nasa.gov/**', () => {})
+  await page.goto('/orbital')
+  await expect.poll(() => fromCentre(page)).toBeLessThan(5)
+  await page.getByRole('link', { name: 'See it up close' }).click()
+  const progress = page.getByRole('progressbar', { name: 'Loading the view' })
+  await expect(progress).toBeVisible()
+  await expect(dots(page).first()).toBeAttached()
+  await expect(progress).not.toBeVisible()
 })
 
 test('shows facts and turns to a part of the station', async ({ page, isMobile }) => {

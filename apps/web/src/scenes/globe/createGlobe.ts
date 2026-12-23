@@ -1,4 +1,5 @@
 import {
+  Cartesian2,
   Cartesian3,
   CesiumWidget,
   Color,
@@ -13,9 +14,11 @@ import { formatCoordinates } from '../../domain/coordinates/format'
 import type { Elements } from '../../domain/orbit/elements'
 import type { EarthView } from '../../domain/share/link'
 import { createCountryHighlight } from './countryHighlight'
+import { createDetailTiles } from './detailTiles'
 import { createOrbitLayer } from './orbitLayer'
 import { createStationView, type StationEvents } from './stationView'
 import type { PartId } from './stationParts'
+import { createSurfaceTiles } from './surfaceTiles'
 import source from './earth.glsl?raw'
 
 // WebGL decodes an <img> again on the main thread while uploading it, which blocks a phone for
@@ -116,6 +119,14 @@ export async function createGlobe(
         waterMap: Material.DefaultImageId,
         hasWater: false,
         effects: 1,
+        // Sharp clouds and city lights around the station.
+        cloudTiles: Material.DefaultImageId,
+        lightTiles: Material.DefaultImageId,
+        tileMask: Material.DefaultImageId,
+        hasTiles: false,
+        tileSpan: 1,
+        tileWindow: new Cartesian2(1, 1),
+        tileCentre: new Cartesian2(),
       },
       source,
     },
@@ -240,10 +251,18 @@ export async function createGlobe(
   // Leaving Orbital from up close strands the camera, so the next view must frame Earth again.
   let stranded = false
   const wholeGlobe = () => Math.min(container.clientWidth, container.clientHeight) * 0.37
+  const small = () => !highDetail || quality === 'low'
+  const tiles = createSurfaceTiles(scene, now, small)
+  const detail = createDetailTiles(scene, surface, now, small)
   const station = createStationView(container, scene, now, {
-    small: () => !highDetail || quality === 'low',
+    small,
     reducedMotion: () => motion.matches,
     focalLength: distanceScale,
+    onActive: (active) => {
+      tiles.show(active, orbit.position())
+      detail.show(active ? orbit.position : undefined)
+    },
+    progress: () => (tiles.progress() + detail.progress()) / 2,
     onClose: orbit.conceal,
     onLeft: () => compose(false),
     onLost: () => compose(false),
@@ -477,6 +496,8 @@ export async function createGlobe(
     countries.destroy()
     orbit.destroy()
     station.destroy()
+    tiles.destroy()
+    detail.destroy()
     observer.disconnect()
     container.classList.remove('rendered')
     widget.destroy()

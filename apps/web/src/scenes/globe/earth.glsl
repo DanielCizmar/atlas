@@ -1,3 +1,15 @@
+// Cesium generates this function for the globe's imagery layers and adds it after the material.
+// Starting from transparent black, its alpha tells where a tile is loaded.
+vec4 computeDayColor(vec4 initialColor, vec3 textureCoordinates, float nightBlend);
+
+// Averages along the direction in which the picture is squeezed towards the horizon.
+float sampleTiles(sampler2D tiles, vec2 cell, vec2 stretch) {
+    return (texture(tiles, (cell - 0.375 * stretch) / tileWindow).r
+        + texture(tiles, (cell - 0.125 * stretch) / tileWindow).r
+        + texture(tiles, (cell + 0.125 * stretch) / tileWindow).r
+        + texture(tiles, (cell + 0.375 * stretch) / tileWindow).r) * 0.25;
+}
+
 // WGS84 surface in Earth-fixed coordinates, independent of Cesium's tile UVs.
 czm_material czm_getMaterial(czm_materialInput surface) {
     vec3 ray = czm_inverseViewRotation * surface.positionToEyeEC;
@@ -7,7 +19,46 @@ czm_material czm_getMaterial(czm_materialInput surface) {
     vec3 land = texture(dayMap, uv).rgb;
     vec3 night = texture(nightMap, uv).rgb;
     float clouds = texture(cloudMap, uv).r;
+
+    // Streamed tiles and finer clouds near Earth, where the global maps are too coarse.
+    float near = (1. - smoothstep(1.2e6, 3.5e6, czm_eyeHeight)) * (1. - cover);
+    float sharp = 0.;
+    float relief = 1.;
+    float real = 0.;
+    float lamps = 0.;
     float cities = max(0., night.r - night.b * 0.68 - 0.025);
+    if (near > 0.) {
+        vec4 tile = computeDayColor(vec4(0.), vec3(clamp(surface.st, 0., 1.), 0.), 0.);
+        sharp = tile.a * near;
+        land = mix(land, tile.rgb, sharp);
+        // The cloud map has no detail of its own at this scale. Its own shapes, repeated much
+        // smaller, break up the blur. They fade out before they would shimmer at the horizon.
+        float fade = near * effects * (1. - smoothstep(1.0e6, 2.2e6, length(ray)));
+        float wisps = texture(cloudMap, uv * 7. + 0.37).r * 0.45
+            + texture(cloudMap, uv * 19. + 0.61).r * 0.35 + texture(cloudMap, uv * 47.).r * 0.2;
+        clouds = clamp(clouds + (wisps - 0.35) * 1.3 * smoothstep(0.03, 0.4, clouds) * fade, 0., 1.);
+        relief = mix(1., 0.82 + 0.5 * wisps, fade);
+        if (hasTiles) {
+            vec2 cell = vec2(uv.x * 360., (1. - uv.y) * 180.) / tileSpan;
+            vec2 across = dFdx(cell);
+            vec2 down = dFdy(cell);
+            vec2 stretch = dot(across, across) > dot(down, down) ? across : down;
+            stretch *= min(1., 0.06 / max(length(stretch), 1e-6));
+            // The textures repeat, so stay within one window around the station.
+            float columns = 360. / tileSpan;
+            vec2 away = cell - tileCentre;
+            away.x = mod(away.x + columns * 0.5, columns) - columns * 0.5;
+            vec2 inside = step(abs(away), tileWindow * 0.5);
+            vec2 ready = texture(tileMask, (cell + 0.5) / tileWindow).rg * inside.x * inside.y * near;
+            float cloud = sampleTiles(cloudTiles, cell, stretch);
+            // Zero marks places without a picture, such as the polar night.
+            real = ready.r * smoothstep(0., 0.004, cloud);
+            clouds = mix(clouds, cloud, real);
+            lamps = ready.g;
+            cities = mix(cities, pow(sampleTiles(lightTiles, cell, stretch), 2.8) * 1.1, lamps)
+                * (1. - 0.7 * clouds * real);
+        }
+    }
 
     // Regional detail spans 33.75 W to 56.25 E and the equator to 78.75 N.
     // Fade at the geographic edges and as the camera leaves the menu.
@@ -32,14 +83,20 @@ czm_material czm_getMaterial(czm_materialInput surface) {
     float rim = 1. - clamp(dot(view, normal), 0., 1.);
     // Natural Earth coastlines and lakes in the explorer. The menu keeps its colour estimate.
     float estimate = smoothstep(0.02, 0.16, land.b - land.r);
-    float water = hasWater ? mix(estimate, texture(waterMap, uv).r, 1. - cover) : estimate;
+    float water = hasWater ? mix(estimate, texture(waterMap, uv).r, (1. - cover) * (1. - sharp)) : estimate;
     // Effects that only the explorer uses, scaled by the quality setting.
     float explorer = (1. - cover) * effects;
     vec3 ocean = vec3(0.018, 0.122, 0.24) + land * vec3(0.15, 0.42, 0.68);
+    // Seen from low orbit, the open sea is darker and less saturated than on the whole globe.
+    ocean = mix(ocean, ocean * vec3(0.75, 0.62, 0.55), sharp);
     vec3 day = mix(land * vec3(0.91, 0.99, 1.04), ocean, water);
-    day = mix(day, vec3(0.94, 0.98, 1.), smoothstep(0.04, 0.82, clouds) * mix(0.28, 0.95, cover));
+    float veil = smoothstep(mix(0.04, 0.16, near), mix(0.82, 1.05, near), clouds)
+        * mix(mix(0.28, 0.75, near), 0.95, cover);
+    day = mix(day, vec3(0.94, 0.98, 1.) * mix(relief, 1., real), mix(veil, clouds * 0.94, real));
     vec3 dark = vec3(0.006,0.017,0.038) + land * vec3(0.035,0.06,0.10)
-        + vec3(0.11,0.17,0.24) * clouds + vec3(2.6,1.56,0.64) * cities;
+        + vec3(0.11,0.17,0.24) * clouds * mix(1., 0.32, real)
+        // Bright city centres turn from amber to white.
+        + mix(vec3(2.6,1.56,0.64), vec3(1.5,1.3,0.95), lamps * smoothstep(0.25, 1., cities)) * cities;
     vec3 color = mix(dark, day * (0.46 + 0.72 * max(sun, 0.)), light);
     // Warm light scattered along the terminator, strongest just after sunset.
     float twilight = exp(-pow((sun + 0.03) / 0.07, 2.));

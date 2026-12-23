@@ -20,10 +20,15 @@ export type ModelStatus = 'loading' | 'ready' | 'failed'
 export interface StationEvents {
   onModel: (status: ModelStatus) => void
   onPart: (part: PartId) => void
+  /** How much is ready, from 0 to 1, while the camera waits to fly. Null once it leaves. */
+  onWait: (progress: number | null) => void
 }
 
 const flightTime = 2800
 const turnTime = 1400
+/** The flight down waits for most of the view to load, but no longer than this. */
+const longestWait = 5000
+const enoughLoaded = 0.75
 /** Dots closer together than this, in pixels, would be hard to tell apart or tap. */
 const dotSpacing = 22
 const ease = (t: number) => t * t * t * (10 + t * (-15 + 6 * t))
@@ -54,6 +59,10 @@ export function createStationView(
     reducedMotion: () => boolean
     /** Pixels per radian at the middle of the picture. */
     focalLength: () => number
+    /** The camera is on its way to the station, or no longer near it. */
+    onActive: (active: boolean) => void
+    /** How much of the surface around the station has loaded, from 0 to 1. */
+    progress: () => number
     /** Hides the marker and lines once the model is large enough to see. */
     onClose: (close: boolean) => void
     /** The camera is back above the station, at the height that `leave` asked for. */
@@ -76,6 +85,7 @@ export function createStationView(
   let destroyed = false
   let flight:
     { from: Pose; to: Pose; start: number; duration: number; leaving: boolean } | undefined
+  let waitingSince: number | undefined
   let close = false
   let drawn = NaN
   const placed = new Cartesian3()
@@ -204,11 +214,29 @@ export function createStationView(
     if (!elements) return
     elements = flight = undefined
     drawn = NaN
+    options.onActive(false)
+    stopWaiting()
     setClose(false)
     camera.lookAtTransform(Matrix4.IDENTITY)
     camera.constrainedAxis = undefined as unknown as Cartesian3
     if (limits) [controls.minimumZoomDistance, controls.maximumZoomDistance] = limits
     controls.enableInputs = true
+  }
+
+  function stopWaiting() {
+    if (waitingSince === undefined) return
+    waitingSince = undefined
+    events?.onWait(null)
+  }
+  /** Holds the camera above the station while the view below it loads. */
+  function wait() {
+    if (waitingSince === undefined) return
+    const model3d = loading || (model && !model.ready) ? 0 : 1
+    const progress = 0.25 * model3d + 0.75 * options.progress()
+    if (progress >= enoughLoaded && model3d) stopWaiting()
+    else if (performance.now() - waitingSince > longestWait) stopWaiting()
+    else events?.onWait(Math.min(1, progress))
+    if (flight) flight.start = performance.now()
   }
 
   function fly(from: Pose, to: Pose, duration: number, leaving = false) {
@@ -229,9 +257,15 @@ export function createStationView(
       return
     }
     drawn = utc
+    wait()
     if (flight) {
       const { from, to, start, duration, leaving } = flight
-      const t = options.reducedMotion() ? 1 : clamp((performance.now() - start) / duration)
+      const t =
+        waitingSince !== undefined
+          ? 0
+          : options.reducedMotion()
+            ? 1
+            : clamp((performance.now() - start) / duration)
       const eased = ease(t)
       // Tilt only near the station, where the turn is easy to follow.
       const near = leaving
@@ -307,12 +341,15 @@ export function createStationView(
       void load()
       if (model?.ready) listeners.onModel('ready')
       const from = { heading: north, pitch: straightDown, range: Math.max(1000, height - altitude) }
+      options.onActive(true)
+      waitingSince = performance.now()
       fly(from, resting(), flightTime)
       return true
     },
     /** Flies back up to a height above Earth in metres. */
     leave(height: number) {
       if (!elements) return
+      stopWaiting()
       const from = pose()
       locate(now())
       const altitude = scene.ellipsoid.cartesianToCartographic(

@@ -14,7 +14,7 @@
 docker compose up --build
 ```
 
-Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth** or **Orbital**. Drag to rotate and scroll or pinch to zoom. Daylight follows the Sun for the selected UTC time. Clouds and city lights are static images. **Share** gives a link that reopens the same time and camera.
+Open [localhost:5173](http://localhost:5173) with WebGL 2 and select **Earth** or **Orbital**. Drag to rotate and scroll or pinch to zoom. Daylight follows the Sun for the selected UTC time. Clouds and city lights are static images, except close to the ISS, where clouds come from recent satellite pictures. **Share** gives a link that reopens the same time and camera.
 
 ## Project structure
 

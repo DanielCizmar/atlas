@@ -6,12 +6,14 @@ import { facts, figures, parts } from './stationFacts'
 
 interface Props {
   model: ModelStatus
+  /** How much of the view has loaded while the camera waits, from 0 to 1. */
+  wait: number | null
   part: PartId | null
   onPart: (part: PartId | null) => void
 }
 
 /** What the station is, one fact at a time, or the part that was picked. */
-export function StationDetails({ model, part, onPart }: Props) {
+export function StationDetails({ model, wait, part, onPart }: Props) {
   const [index, setIndex] = useState(0)
   const fact = facts[index]!
   return (
@@ -63,14 +65,21 @@ export function StationDetails({ model, part, onPart }: Props) {
         </select>
       </div>
       <div role="status">
-        {model === 'loading' && <p className="provenance">Loading the 3D model…</p>}
+        {wait !== null && <p className="provenance">Loading the view from the station…</p>}
+        {wait === null && model === 'loading' && (
+          <p className="provenance">Loading the 3D model…</p>
+        )}
         {model === 'failed' && (
           <p className="notice">The 3D model could not load. Go back and open it again to retry.</p>
         )}
       </div>
-      {model === 'ready' && (
+      {wait !== null && (
+        <progress className="station-progress" aria-label="Loading the view" value={wait} />
+      )}
+      {wait === null && model === 'ready' && (
         <p className="provenance">
-          NASA model without visiting spacecraft. Array angles are illustrative.
+          NASA model without visiting spacecraft. Array angles are illustrative. Clouds come from
+          recent satellite pictures.
         </p>
       )}
     </div>

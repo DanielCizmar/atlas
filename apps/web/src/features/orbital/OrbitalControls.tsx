@@ -49,6 +49,7 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
   }, [globe, active])
   const navigate = useNavigate()
   const [model, setModel] = useState<ModelStatus>('loading')
+  const [wait, setWait] = useState<number | null>(null)
   const [part, setPart] = useState<PartId | null>(null)
   useEffect(() => {
     if (!globe) return
@@ -56,8 +57,11 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
       globe.onSatellite(() => void navigate('/orbital/iss'))
       return () => globe.onSatellite()
     }
-    globe.showCloseUp({ onModel: setModel, onPart: setPart })
-    return () => globe.showCloseUp(null)
+    globe.showCloseUp({ onModel: setModel, onPart: setPart, onWait: setWait })
+    return () => {
+      globe.showCloseUp(null)
+      setWait(null)
+    }
   }, [globe, closeUp, navigate])
   useEffect(() => globe?.selectPart(part), [globe, part])
   useEffect(() => {
@@ -118,7 +122,9 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
             </ul>
           )}
           <div className="orbit-notes">
-            {state && closeUp && <StationDetails model={model} part={part} onPart={setPart} />}
+            {state && closeUp && (
+              <StationDetails model={model} wait={wait} part={part} onPart={setPart} />
+            )}
             {state && !closeUp && (
               <dl className="orbit-facts">
                 <div>
