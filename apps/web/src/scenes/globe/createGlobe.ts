@@ -19,6 +19,7 @@ import { createOrbitLayer } from './orbitLayer'
 import { createStationView, type StationEvents } from './stationView'
 import type { PartId } from './stationParts'
 import { createSurfaceTiles } from './surfaceTiles'
+import { warmLighting } from './warmLighting'
 import source from './earth.glsl?raw'
 
 // WebGL decodes an <img> again on the main thread while uploading it, which blocks a phone for
@@ -103,6 +104,8 @@ export async function createGlobe(
   })
   scene.backgroundColor = Color.TRANSPARENT
   scene.globe.showGroundAtmosphere = false
+  // The material draws its own haze. Fog would only add shader variants that compile mid-flight.
+  scene.fog.enabled = false
   const surface = new Material({
     fabric: {
       type: 'AtlasEarth',
@@ -245,6 +248,7 @@ export async function createGlobe(
   )
 
   let satellite: Elements | null = null
+  let warmed = false
   /** Set while the app wants the station itself in view. */
   let closeUp: StationEvents | undefined
   let onSatellite: (() => void) | undefined
@@ -554,6 +558,10 @@ export async function createGlobe(
     },
     /** Shows a satellite with its orbit and ground track. `fast` keeps only the orbit. */
     showSatellite(elements: Elements | null, fast: boolean) {
+      if (elements && !warmed) {
+        warmed = true
+        warmLighting(scene)
+      }
       satellite = elements
       if (!elements && station.active()) {
         station.release()

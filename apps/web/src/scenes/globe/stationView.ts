@@ -86,6 +86,7 @@ export function createStationView(
   let flight:
     { from: Pose; to: Pose; start: number; duration: number; leaving: boolean } | undefined
   let waitingSince: number | undefined
+  let drawnFrames = 0
   let close = false
   let drawn = NaN
   const placed = new Cartesian3()
@@ -183,7 +184,10 @@ export function createStationView(
       })
       if (destroyed) return loaded.destroy()
       model = scene.primitives.add(loaded) as Model
-      model.show = close
+      // Drawn while the camera still waits, although too small to see. Its shaders compile then
+      // instead of in the middle of the flight.
+      model.show = Boolean(elements)
+      drawnFrames = 0
       model.imageBasedLighting.sphericalHarmonicCoefficients = ambient
       model.readyEvent.addEventListener(() => events?.onModel('ready'))
       model.errorEvent.addEventListener((error: unknown) => {
@@ -204,7 +208,6 @@ export function createStationView(
   function setClose(next: boolean) {
     if (close === next) return
     close = next
-    if (model) model.show = next
     overlay.hidden = !next
     options.onClose(next)
   }
@@ -214,6 +217,7 @@ export function createStationView(
     if (!elements) return
     elements = flight = undefined
     drawn = NaN
+    if (model) model.show = false
     options.onActive(false)
     stopWaiting()
     setClose(false)
@@ -231,7 +235,9 @@ export function createStationView(
   /** Holds the camera above the station while the view below it loads. */
   function wait() {
     if (waitingSince === undefined) return
-    const model3d = loading || (model && !model.ready) ? 0 : 1
+    // The first frame with the model compiles its shaders, so wait until it is over.
+    if (model?.ready) drawnFrames++
+    const model3d = loading || (model && drawnFrames < 3) ? 0 : 1
     const progress = 0.25 * model3d + 0.75 * options.progress()
     if (progress >= enoughLoaded && model3d) stopWaiting()
     else if (performance.now() - waitingSince > longestWait) stopWaiting()
@@ -338,6 +344,7 @@ export function createStationView(
       limits ??= [controls.minimumZoomDistance, controls.maximumZoomDistance]
       controls.minimumZoomDistance = 45
       controls.maximumZoomDistance = 2000
+      if (model) model.show = true
       void load()
       if (model?.ready) listeners.onModel('ready')
       const from = { heading: north, pitch: straightDown, range: Math.max(1000, height - altitude) }
