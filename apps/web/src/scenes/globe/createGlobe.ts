@@ -17,6 +17,7 @@ import { createCountryHighlight } from './countryHighlight'
 import { createDetailTiles } from './detailTiles'
 import { createOrbitLayer } from './orbitLayer'
 import { createPlaceLayer, type PlaceMark } from './placeLayer'
+import { createPlaceModel, modelMiddle } from './placeModel'
 import { createPlaceView } from './placeView'
 import { createStationView, type StationEvents } from './stationView'
 import type { PartId } from './stationParts'
@@ -258,6 +259,12 @@ export async function createGlobe(
 
   let satellite: Elements | null = null
   let warmed = false
+  /** Models need this from their first frame. */
+  function prepareLighting() {
+    if (warmed) return
+    warmed = true
+    warmLighting(scene)
+  }
   /** Set while the app wants the station itself in view. */
   let closeUp: StationEvents | undefined
   let onSatellite: (() => void) | undefined
@@ -281,7 +288,16 @@ export async function createGlobe(
     onLost: () => compose(false),
   })
 
-  const placeView = createPlaceView(scene, () => motion.matches)
+  const placeModel = createPlaceModel(
+    scene,
+    now,
+    () => motion.matches,
+    // The model takes over from the icon.
+    (visible) => {
+      if (place && placeView.active()) places.show(visible ? 'none' : { only: place.id })
+    },
+  )
+  const placeView = createPlaceView(scene, () => motion.matches, placeModel.rise)
   /** The place that the app wants in view. */
   let place: PlaceMark | undefined
   let onPlace: ((id: string) => void) | undefined
@@ -301,7 +317,10 @@ export async function createGlobe(
     countries.setActive(false)
     places.show({ only: place.id })
     showPlaceDetail(place)
-    placeView.enter(place)
+    const { id, modelHeading: heading } = place
+    if (heading === undefined) placeModel.clear()
+    else void placeModel.load(`/models/places/${id}.glb`, place)
+    placeView.enter(place, heading === undefined ? undefined : { middle: modelMiddle, heading })
   }
 
   function layout(pixels: number, previewRadius: number) {
@@ -325,6 +344,7 @@ export async function createGlobe(
   function compose(animate: boolean) {
     station.release()
     placeView.release()
+    placeModel.clear()
     places.show('none')
     stranded = false
     stopAnimation?.()
@@ -555,6 +575,7 @@ export async function createGlobe(
     countries.destroy()
     places.destroy()
     placeView.destroy()
+    placeModel.destroy()
     orbit.destroy()
     station.destroy()
     tiles.destroy()
@@ -616,10 +637,7 @@ export async function createGlobe(
     },
     /** Shows a satellite with its orbit and ground track. `fast` keeps only the orbit. */
     showSatellite(elements: Elements | null, fast: boolean) {
-      if (elements && !warmed) {
-        warmed = true
-        warmLighting(scene)
-      }
+      if (elements) prepareLighting()
       satellite = elements
       if (!elements && station.active()) {
         station.release()
@@ -670,6 +688,7 @@ export async function createGlobe(
     markPlaces(marks: readonly PlaceMark[], opened?: (id: string) => void) {
       places.set(marks)
       onPlace = opened
+      if (marks.some(({ modelHeading }) => modelHeading !== undefined)) prepareLighting()
       if (!marks.length) widget.canvas.style.cursor = ''
     },
     /** Points out a place without moving the camera. */

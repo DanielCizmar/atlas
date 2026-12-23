@@ -8,6 +8,8 @@ export interface PlaceMark {
   longitude: number
   /** Contents of a 24 by 24 SVG. */
   icon: string
+  /** For places with a 3D model, the direction in degrees from north in which to look at it. */
+  modelHeading?: number | undefined
 }
 
 /** Icons closer together than this, in pixels, would cover each other. */

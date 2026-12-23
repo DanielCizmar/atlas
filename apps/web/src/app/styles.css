@@ -1829,6 +1829,12 @@ time.simulated {
     left: calc(var(--pad) + 316px);
   }
 }
+/* Small screens keep this room for the text. About says the same. */
+@media (max-width: 760px), (max-height: 700px) {
+  .scale-note {
+    display: none;
+  }
+}
 @media (max-width: 350px) {
   .place-details:has(.photo) {
     grid-template-columns: 72px minmax(0, 1fr);

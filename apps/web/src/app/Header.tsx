@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRight, Info, Maximize, Minimize, X } from 'lucide-react'
 import { useClock } from './clock'
+import { modelCredits } from '../features/earth/models'
 import { utcParts } from '../domain/time/format'
 
 function UtcClock() {
@@ -72,7 +73,8 @@ export function Header() {
         </p>
         <p>
           Country names and disputed areas follow Natural Earth. Photos of places come from
-          Wikimedia Commons, with the author and licence under each one.
+          Wikimedia Commons, with the author and licence under each one. 3D models of landmarks are
+          greatly enlarged and simplified, some with adjusted colours.
         </p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
           NASA Blue Marble <ArrowUpRight />
@@ -92,6 +94,11 @@ export function Header() {
         <a href="https://github.com/nasa/NASA-3D-Resources">
           ISS model · NASA, simplified <ArrowUpRight />
         </a>
+        {modelCredits.map(({ name, author, license, page }) => (
+          <a key={page} href={page}>
+            {name} model · {author}, {license} <ArrowUpRight />
+          </a>
+        ))}
         <a href="https://earthdata.nasa.gov/gibs">
           Imagery close to Earth · NASA GIBS <ArrowUpRight />
         </a>

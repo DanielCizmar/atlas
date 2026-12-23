@@ -25,7 +25,8 @@ test('flies to a place from its icon and back above it', async ({ page, isMobile
   await expect(title(page, 'Pyramids of Giza')).toBeFocused()
   await expect(page.getByText('King Khufu')).toBeVisible()
   await expect(page.getByRole('link', { name: /^Source:/ })).toHaveAttribute('href', /^https:/)
-  await expect(page.locator('.place.visible')).toHaveCount(1)
+  // The 3D model takes the place of the icon.
+  await expect(page.locator('.place.visible')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/earth$/)
   await expect(title(page, 'Earth')).toBeVisible()
@@ -104,9 +105,13 @@ test('enlarges the photo with its credit', async ({ page, isMobile }) => {
   await expect(page).toHaveURL(/\/earth\/taj-mahal$/)
 })
 
-test('keeps the text when the photo is missing', async ({ page }) => {
-  await page.route('**/photos/**', (route) => route.abort())
-  await page.goto('/earth/uluru')
-  await expect(page.getByText('It rises 348')).toBeVisible()
+test('keeps the icon and text when the model and photo are missing', async ({ page }) => {
+  await page.route(/\/photos\/|\/models\//, (route) => route.abort())
+  const failed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('.glb'))
+  await page.goto('/earth/stonehenge')
+  await failed
+  await expect(page.getByText('The central stones')).toBeVisible()
+  await expect(page.locator('.place.visible')).toHaveCount(1)
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.locator('.photo')).toHaveCount(0)
 })

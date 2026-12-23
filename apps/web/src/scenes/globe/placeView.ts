@@ -17,28 +17,36 @@ interface Pose extends Spot {
   heading: number
   pitch: number
   range: number
+  /** Height above the ground at which the camera aims, in metres. */
+  aim: number
 }
 
 const flightTime = 2600
 const turnTime = 900
 /** Low enough to see the horizon, high enough for 500 m imagery to stay sharp. */
 const resting = { heading: 0, pitch: CesiumMath.toRadians(-40), range: 700_000 }
+/** Lower, to see the front of a model instead of its roof. */
+const besideModel = CesiumMath.toRadians(-24)
 const ranges = [350_000, 2_000_000] as const
-const pitches = [CesiumMath.toRadians(-89.9), CesiumMath.toRadians(-22)] as const
+const pitches = [CesiumMath.toRadians(-89.9), CesiumMath.toRadians(-14)] as const
 const ease = (t: number) => t * t * t * (10 + t * (-15 + 6 * t))
 const clamp = CesiumMath.clamp
 
 /** Flies the camera down to a place on Earth and turns it around that place. */
-export function createPlaceView(scene: Scene, reducedMotion: () => boolean) {
+export function createPlaceView(scene: Scene, reducedMotion: () => boolean, onArrive: () => void) {
   const { camera, canvas } = scene
   const controls = scene.screenSpaceCameraController
   let current: Pose | undefined
+  /** The view to return to. */
+  let home: Pose | undefined
   let flight: { from: Pose; to: Pose; start: number; duration: number } | undefined
 
   function look(pose: Pose) {
     current = pose
     camera.lookAtTransform(
-      Transforms.eastNorthUpToFixedFrame(Cartesian3.fromDegrees(pose.longitude, pose.latitude)),
+      Transforms.eastNorthUpToFixedFrame(
+        Cartesian3.fromDegrees(pose.longitude, pose.latitude, pose.aim),
+      ),
       new HeadingPitchRange(pose.heading, pose.pitch, pose.range),
     )
     // The rest of the globe reads the camera in Earth's own frame.
@@ -71,8 +79,11 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean) {
       heading: from.heading + CesiumMath.negativePiToPi(to.heading - from.heading) * tilt,
       pitch: CesiumMath.lerp(from.pitch, to.pitch, tilt),
       range: from.range * (to.range / from.range) ** eased + climb * 4 * eased * (1 - eased),
+      aim: CesiumMath.lerp(from.aim, to.aim, tilt),
     })
-    if (t === 1) flight = undefined
+    if (t < 1) return
+    flight = undefined
+    onArrive()
   })
 
   function turn(change: { heading?: number; pitch?: number; factor?: number }) {
@@ -134,8 +145,11 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean) {
 
   return {
     active: () => Boolean(current),
-    /** Flies to a place from wherever the camera is. */
-    enter(place: Spot) {
+    /**
+     * Flies to a place from wherever the camera is. `model` tells how high the middle of the
+     * model there is and from which side to look at it, in degrees.
+     */
+    enter(place: Spot, model?: { middle: number; heading: number }) {
       controls.enableInputs = false
       const { latitude, longitude, height } = camera.positionCartographic
       const from = current ?? {
@@ -144,13 +158,21 @@ export function createPlaceView(scene: Scene, reducedMotion: () => boolean) {
         heading: CesiumMath.negativePiToPi(camera.heading),
         pitch: pitches[0],
         range: height,
+        aim: 0,
       }
       const { latitude: north, longitude: east } = place
-      fly(from, { ...resting, latitude: north, longitude: east }, flightTime)
+      home = {
+        ...resting,
+        ...(model && { pitch: besideModel, heading: CesiumMath.toRadians(model.heading) }),
+        latitude: north,
+        longitude: east,
+        aim: model?.middle ?? 0,
+      }
+      fly(from, home, flightTime)
     },
     /** Returns to the view that the flight ended with. */
     reset() {
-      if (current && !flight) fly(current, { ...current, ...resting }, turnTime)
+      if (current && home && !flight) fly(current, home, turnTime)
     },
     zoom: (factor: number) => turn({ factor }),
     /** Hands the camera back where it is. */
