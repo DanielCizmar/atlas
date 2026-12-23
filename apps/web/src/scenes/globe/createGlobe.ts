@@ -593,6 +593,10 @@ export async function createGlobe(
     selectPart(part: PartId | null) {
       station.selectPart(part)
     },
+    /** Points out a part without moving the camera. */
+    hintPart(part: PartId | null) {
+      station.hintPart(part)
+    },
     /** Calls back when the satellite's marker is clicked or tapped. */
     onSatellite(listener?: () => void) {
       onSatellite = listener

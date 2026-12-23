@@ -59,14 +59,16 @@ export function Header() {
         </p>
         <p>
           Daylight follows the Sun's computed position for the selected time. Clouds and city lights
-          are static images. The clock shows the selected time in UTC. The time panel can pause,
-          speed up or change it.
+          are static images, except close to the ISS, where clouds come from recent satellite
+          pictures. The clock shows the selected time in UTC. The time panel can pause, speed up or
+          change it.
         </p>
         <p>
           The ISS position is calculated, not measured live. It is usually within a few seconds of
           flight. Altitude is above the WGS84 ellipsoid. Speed leaves out Earth's rotation. The
           camera follows the ISS until you drag the globe. Up close, the station is a 3D model in
-          its usual orientation.
+          its usual orientation. It leaves out visiting spacecraft, and the angles of its solar
+          arrays are illustrative.
         </p>
         <p>Country names and disputed areas follow Natural Earth.</p>
         <a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg">
@@ -86,6 +88,9 @@ export function Header() {
         </a>
         <a href="https://github.com/nasa/NASA-3D-Resources">
           ISS model · NASA, simplified <ArrowUpRight />
+        </a>
+        <a href="https://earthdata.nasa.gov/gibs">
+          Imagery close to the ISS · NASA GIBS <ArrowUpRight />
         </a>
         <a href="https://github.com/DanielCizmar/atlas">
           Project on GitHub <ArrowUpRight />

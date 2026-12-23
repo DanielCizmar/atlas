@@ -89,7 +89,12 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
             maxRate: FOLLOW_RATE,
             toggles: [],
             centerLabel: 'Reset view',
-            onCenter: state && (() => globe?.reset()),
+            onCenter:
+              state &&
+              (() => {
+                setPart(null)
+                globe?.reset()
+              }),
           }
         : {
             toggles,
@@ -123,7 +128,13 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
           )}
           <div className="orbit-notes">
             {state && closeUp && (
-              <StationDetails model={model} wait={wait} part={part} onPart={setPart} />
+              <StationDetails
+                model={model}
+                wait={wait}
+                part={part}
+                onPart={setPart}
+                onHint={(id) => globe?.hintPart(id)}
+              />
             )}
             {state && !closeUp && (
               <dl className="orbit-facts">

@@ -294,6 +294,8 @@ export function createStationView(
           return
         }
         controls.enableInputs = true
+        // Picked while the camera was still on its way down.
+        if (duration === flightTime && selected) turnTo(selected)
       }
     } else {
       look(pose())
@@ -324,6 +326,16 @@ export function createStationView(
         element.style.transform = `translate(${place.x.toFixed(1)}px,${place.y.toFixed(1)}px)`
     }
   })
+
+  /** Turns to a part, or back to the whole station. */
+  function turnTo(part: PartId | null) {
+    // Turns can be redirected. The flights to and from the station cannot.
+    if (!elements || (flight && flight.duration === flightTime)) return
+    if (!part) return fly(pose(), resting(), turnTime)
+    const { view, distance } = stationParts[part]
+    const [heading, pitch] = view.map(CesiumMath.toRadians) as [number, number]
+    fly(pose(), { heading, pitch, range: resting().range * distance }, turnTime)
+  }
 
   return {
     active: () => Boolean(elements),
@@ -366,7 +378,7 @@ export function createStationView(
     },
     release,
     reset() {
-      if (elements && !flight) fly(pose(), resting(), turnTime)
+      turnTo(null)
     },
     zoom(factor: number) {
       if (!elements || flight) return
@@ -375,16 +387,17 @@ export function createStationView(
       look({ ...rest, range: Math.min(max, Math.max(min, range * factor)) })
       scene.requestRender()
     },
-    /** Marks a part and turns the camera to where it can be seen. */
+    /** Marks a part and turns the camera to where it can be seen, or to the whole station. */
     selectPart(part: PartId | null) {
+      if (part === selected) return
       selected = part
       for (const { id, element } of dots) element.classList.toggle('selected', id === part)
-      if (part && elements && !flight) {
-        const { view, distance } = stationParts[part]
-        const [heading, pitch] = view.map(CesiumMath.toRadians) as [number, number]
-        fly(pose(), { heading, pitch, range: resting().range * distance }, turnTime)
-      }
+      turnTo(part)
       scene.requestRender()
+    },
+    /** Points out a part without moving the camera. */
+    hintPart(part: PartId | null) {
+      for (const { id, element } of dots) element.classList.toggle('hinted', id === part)
     },
     destroy() {
       destroyed = true

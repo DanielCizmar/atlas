@@ -92,15 +92,22 @@ test('shows facts and turns to a part of the station', async ({ page, isMobile }
   await page.goto('/orbital/iss')
   await expect(dots(page).first()).toBeAttached()
   await expect(page.getByText('about 90% as strong')).toBeVisible()
-  await page.getByRole('button', { name: 'Next fact' }).click()
-  await expect(page.getByText('16 sunrises')).toBeVisible()
+  const whole = page.getByRole('button', { name: 'Whole station' })
+  await expect(whole).toHaveAttribute('aria-pressed', 'true')
 
-  await page.getByLabel('Part of the station').selectOption('Cupola')
+  await page.getByRole('button', { name: 'Cupola' }).click()
+  await expect(page.getByText('16 sunrises')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Cupola' })).toBeVisible()
   await expect(page.locator('[data-part="cupola"]')).toHaveClass(/visible/)
   await expect(page.locator('[data-part="cupola"]')).toHaveClass(/selected/)
-  await page.getByRole('button', { name: 'Back to facts' }).click()
-  await expect(page.getByText('16 sunrises')).toBeVisible()
+  await whole.click()
+  await expect(page.getByText('about 90% as strong')).toBeVisible()
+  await expect(page.locator('.part.selected')).toHaveCount(0)
+
+  // A dot on the model picks a part too. Which dots fit depends on the screen.
+  await dots(page).first().dispatchEvent('click')
+  await expect(whole).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.part.selected')).toHaveCount(1)
 
   if (isMobile) await page.getByRole('button', { name: 'Time controls' }).click()
   await expect(page.getByRole('radio', { name: '1 h', exact: true })).toBeDisabled()
@@ -111,8 +118,8 @@ test('keeps the facts clear of the controls', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/orbital/iss')
   await expect(dots(page).first()).toBeAttached()
-  const part = page.getByLabel('Part of the station')
-  const parts = await part.locator('option').allTextContents()
+  const list = page.getByRole('list', { name: 'Parts of the station' })
+  const parts = await list.getByRole('button').allTextContents()
   const phones = [
     [390, 664],
     [360, 640],
@@ -146,7 +153,7 @@ test('keeps the facts clear of the controls', async ({ page, isMobile }) => {
         )
       })
     for (const label of parts) {
-      await part.selectOption(label)
+      await list.getByRole('button', { name: label }).click()
       await expect.poll(overlaps, `${label} at ${width} × ${height}`).toEqual([])
     }
     expect(

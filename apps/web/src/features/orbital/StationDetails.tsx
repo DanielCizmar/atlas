@@ -1,8 +1,6 @@
-import { useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
 import type { ModelStatus } from '../../scenes/globe/stationView'
 import type { PartId } from '../../scenes/globe/stationParts'
-import { facts, figures, parts } from './stationFacts'
+import { overview, parts } from './stationFacts'
 
 interface Props {
   model: ModelStatus
@@ -10,60 +8,52 @@ interface Props {
   wait: number | null
   part: PartId | null
   onPart: (part: PartId | null) => void
+  /** The part under the pointer in the list, to point it out on the model. */
+  onHint: (part: PartId | null) => void
 }
 
-/** What the station is, one fact at a time, or the part that was picked. */
-export function StationDetails({ model, wait, part, onPart }: Props) {
-  const [index, setIndex] = useState(0)
-  const fact = facts[index]!
+const entries = [
+  [null, 'Whole station'],
+  ...(Object.keys(parts) as PartId[]).map((id) => [id, parts[id].name] as const),
+] as const
+
+/** What the station or its picked part is, above a list of the parts to fly to. */
+export function StationDetails({ model, wait, part, onPart, onHint }: Props) {
+  const { text, source } = part ? parts[part] : overview
   return (
     <div className="station-details">
-      <dl className="station-figures">
-        {figures.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
       <div className="station-story" aria-live="polite">
-        {part ? (
-          <>
-            <h2>{parts[part].name}</h2>
-            <p>{parts[part].text}</p>
-          </>
-        ) : (
-          <p>
-            {fact.text}{' '}
-            <a href={fact.url} target="_blank" rel="noreferrer">
-              {fact.source}
-              <ArrowUpRight aria-hidden="true" />
-            </a>
-          </p>
-        )}
+        {part ? <h2>{parts[part].name}</h2> : <p>{overview.size}</p>}
+        <p>
+          {text}
+          {source && (
+            <>
+              {' '}
+              <a href={source.url} target="_blank" rel="noreferrer">
+                Source: {source.name}
+              </a>
+            </>
+          )}
+        </p>
       </div>
-      <div className="station-actions">
-        <button
-          onClick={() => {
-            if (part) onPart(null)
-            else setIndex((index + 1) % facts.length)
-          }}
-        >
-          {part ? 'Back to facts' : 'Next fact'}
-        </button>
-        <select
-          aria-label="Part of the station"
-          value={part ?? ''}
-          onChange={(event) => onPart((event.target.value || null) as PartId | null)}
-        >
-          <option value="">Parts of the station</option>
-          {Object.entries(parts).map(([id, { name }]) => (
-            <option key={id} value={id}>
+      <ul className="station-parts" aria-label="Parts of the station">
+        {entries.map(([id, name]) => (
+          <li key={name}>
+            <button
+              aria-pressed={part === id}
+              onClick={(event) => {
+                onPart(id)
+                // On phones the list is one line that scrolls sideways.
+                event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' })
+              }}
+              onPointerEnter={() => onHint(id)}
+              onPointerLeave={() => onHint(null)}
+            >
               {name}
-            </option>
-          ))}
-        </select>
-      </div>
+            </button>
+          </li>
+        ))}
+      </ul>
       <div role="status">
         {wait !== null && <p className="provenance">Loading the view from the station…</p>}
         {wait === null && model === 'loading' && (
@@ -75,12 +65,6 @@ export function StationDetails({ model, wait, part, onPart }: Props) {
       </div>
       {wait !== null && (
         <progress className="station-progress" aria-label="Loading the view" value={wait} />
-      )}
-      {wait === null && model === 'ready' && (
-        <p className="provenance">
-          NASA model without visiting spacecraft. Array angles are illustrative. Clouds come from
-          recent satellite pictures.
-        </p>
       )}
     </div>
   )
