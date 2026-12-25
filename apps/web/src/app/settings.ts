@@ -60,3 +60,19 @@ export const countries = {
 export const placeIconsShown = createSwitch('atlas.places', true)
 export const orbitLine = createSwitch('atlas.orbital.orbit', true)
 export const groundTrackLine = createSwitch('atlas.orbital.groundTrack', true)
+
+/** The zone in which Moments shows times. `local` is the browser's own. */
+export const zones = [
+  'local',
+  'UTC',
+  ...Intl.supportedValuesOf('timeZone').filter((z) => z !== 'UTC'),
+]
+const timeZone = createSetting('atlas.timeZone', zones as [string, ...string[]])
+export const setTimeZone = timeZone.set
+export const useTimeZone = timeZone.use
+
+/** How many days ahead Moments looks. A month always holds a full Moon. */
+export type CalendarRange = '31' | '7' | '366'
+const calendarRange = createSetting<CalendarRange>('atlas.calendarRange', ['31', '7', '366'])
+export const setCalendarRange = calendarRange.set
+export const useCalendarRange = calendarRange.use

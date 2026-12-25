@@ -41,12 +41,24 @@ function earthFixed(vector: AstroVector, time: AstroTime): Vector {
   return [x * cos + y * sin, y * cos - x * sin, z * KM_PER_AU]
 }
 
+/**
+ * How far the Moon is ahead of the Sun in ecliptic longitude, from their apparent geocentric
+ * vectors. Astronomy Engine's own MoonPhase leaves out the Sun's aberration, which makes phases
+ * about 40 s later than in almanacs.
+ */
+const phaseOf = (moon: AstroVector, sun: AstroVector) =>
+  (Ecliptic(moon).elon - Ecliptic(sun).elon + 360) % 360
+
+/** The phase alone, as in `MoonSighting`. */
+export function moonPhase(utc: number) {
+  const time = MakeTime(new Date(utc))
+  return phaseOf(GeoVector(Body.Moon, time, true), GeoVector(Body.Sun, time, true))
+}
+
 /** The Moon at a UTC instant, or nothing outside the years that the clock supports. */
 export function moonAt(observer: Observer, utc: number): MoonSighting | undefined {
   if (!(utc >= MIN_UTC && utc <= MAX_UTC)) return
   const time = MakeTime(new Date(utc))
-  // Apparent positions, with aberration. Astronomy Engine's own MoonPhase leaves it out for the
-  // Sun, which makes phases about 40 s later than in almanacs.
   const moonVector = GeoVector(Body.Moon, time, true)
   const sunVector = GeoVector(Body.Sun, time, true)
   const moon = earthFixed(moonVector, time)
@@ -62,7 +74,7 @@ export function moonAt(observer: Observer, utc: number): MoonSighting | undefine
   return {
     ...sighting,
     angularRadius: (Math.asin(MOON_RADIUS_KM / sighting.distance) * 180) / Math.PI,
-    phase: (Ecliptic(moonVector).elon - Ecliptic(sunVector).elon + 360) % 360,
+    phase: phaseOf(moonVector, sunVector),
     illuminated: Math.min(1, Math.max(0, (1 + cosine) / 2)),
   }
 }

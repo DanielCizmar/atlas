@@ -2,7 +2,7 @@
 
 [Plan](../../PLAN.md) · [Shared rules](../../PLAN.md#shared-rules) · [API draft](../api.md)
 
-Route `/moments`. It lists ISS passes. The calendar follows in F19.
+Route `/moments`. A calendar of full Moons and ISS passes over the observer.
 
 ## F18 Eclipse Simulator
 
@@ -21,7 +21,7 @@ Browse events for a date range and open one at its predicted time.
 
 **Inputs** — [F15](solar-system.md#f15-moon--planets) and [F20](moments.md#f20-atlas-moments) pass search. [F18](moments.md#f18-eclipse-simulator) extends the calendar after 1.0.
 
-- [ ] **v0.4** · List full Moons and predicted ISS passes for the observer. Store UTC, display the selected time zone and hand the chosen time to F23.
+- [x] **v0.4** · List full Moons and predicted ISS passes for the observer. Store UTC, display the selected time zone and hand the chosen time to F23. _The range starts at the shown time and covers a week, a month or a year. Full Moons need neither a place nor orbital data. The clock and the times on the globe stay in UTC._
 - [ ] **Later** · Merge conjunctions, eclipses and a credited meteor shower catalogue. Deduplicate by event identity and retain uncertain intervals.
 
 **Verify** — Check midnight and daylight-saving boundaries, overlapping ranges and missing data. Opening an entry restores the correct instant and location.
@@ -32,7 +32,7 @@ Predict a notable event, show where to look and replay the predicted geometry.
 
 **Inputs** — [F09](orbital.md#f09-orbital-mechanics), [F13](sky.md#f13-sky-mode), [F15](solar-system.md#f15-moon--planets) and [F23](shared.md#f23-time-machine). [F19](moments.md#f19-astronomical-calendar) consumes these results.
 
-- [x] **v0.4** · Search a bounded time range for ISS passes above the observer's horizon. Return rise, culmination, set, direction, duration and input epoch. Open a pass in the scene. _The list covers up to eight days, cut to the week around the epoch. Opening a pass shows it on the globe and in a sky chart, and it can be replayed. New elements recalculate an open pass and say so._
+- [x] **v0.4** · Search a bounded time range for ISS passes above the observer's horizon. Return rise, culmination, set, direction, duration and input epoch. Open a pass in the scene. _The list is cut to the week around the epoch. Opening a pass shows it on the globe and in a sky chart, and it can be replayed. New elements recalculate an open pass and say so._
 - [x] **v0.4** · Rank candidates by minimum apparent separation from the Moon. Mark the uncertainty and distinguish an ordinary close approach from a possible transit. _The uncertainty comes from one comparison with NASA's trajectory. A reboost after the epoch exceeds it._
 - [ ] **v0.6** · Refine the minimum and disk crossings using the same topocentric frame and angular radii. Search nearby observing locations within a bounded area. Recompute with fresh elements before observation.
 

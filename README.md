@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielCizmar/atlas/actions/workflows/ci.yml)
 
-**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. Icons mark famous places: click one to fly there. Orbital shows the ISS, its orbit and when it will pass over each place on its track. Click the station to see it up close. Enter your coordinates under **Observer** to get its direction from where you are. Moments lists when the ISS passes over that place in the coming days and how close it comes to the Moon.
+**A 3D observatory for the web.** Explore Earth in your browser without an API key. Daylight follows a clock you can pause, speed up and share. Icons mark famous places: click one to fly there. Orbital shows the ISS, its orbit and when it will pass over each place on its track. Click the station to see it up close. Enter your coordinates under **Observer** to get its direction from where you are. Moments is a calendar of full Moons and of ISS passes over that place, with how close each comes to the Moon.
 
 [Feature plan](PLAN.md) · [Architecture](docs/architecture.md) · [API draft](docs/api.md) · [Credits](docs/architecture.md#credits)
 

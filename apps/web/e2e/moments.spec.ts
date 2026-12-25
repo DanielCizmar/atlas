@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { parseElements } from '../src/domain/orbit/elements'
+import { fullMoons } from '../src/domain/moments/calendar'
 import { findPasses, rankByMoon } from '../src/domain/moments/passes'
 
 const { elements } = JSON.parse(readFileSync('src/domain/orbit/iss.fixture.json', 'utf8')) as {
@@ -19,6 +20,9 @@ const time = (utc: number) => new Date(utc).toISOString().slice(11, 19)
 test.beforeEach(async ({ page }, { title }) => {
   if (title.includes('new orbital data')) await page.clock.install({ time: now })
   else await page.clock.setFixedTime(now)
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('atlas.timeZone')) localStorage.setItem('atlas.timeZone', 'UTC')
+  })
 })
 
 async function arrive(page: Page, place: object | null = observer) {
@@ -32,12 +36,11 @@ async function arrive(page: Page, place: object | null = observer) {
     )
   await page.goto('/moments')
 }
-const rows = (page: Page) =>
-  page.getByRole('list', { name: 'ISS passes, times in UTC' }).getByRole('button')
+const rows = (page: Page) => page.locator('.pass-list button')
 const clockText = (page: Page) =>
   page.getByRole('group', { name: 'Simulation time' }).locator('.clock-face')
 
-test('asks for a place, then lists passes over it on the same canvas', async ({ page }) => {
+test('asks for a place, then adds passes over it on the same canvas', async ({ page }) => {
   await page.route('**/data/orbits/stations.json', (route) =>
     route.fulfill({ json: snapshot(elements) }),
   )
@@ -46,6 +49,8 @@ test('asks for a place, then lists passes over it on the same canvas', async ({ 
   await page.locator('.surface canvas').evaluate((el) => el.setAttribute('data-original', 'yes'))
   await page.getByRole('link', { name: 'Moments' }).click()
   await expect(page).toHaveTitle('Moments · ATLAS')
+  // Full Moons need neither a place nor orbital data.
+  await expect(rows(page)).toHaveText(['01:28Full Moon'])
   const form = page.getByRole('form', { name: 'Observer' })
   await form.getByLabel('Latitude').fill('51.4779')
   await form.getByLabel('Longitude').fill('0')
@@ -81,7 +86,7 @@ test('opens a pass in the scene, replays it and returns to now', async ({ page }
 
 test('orders passes by distance from the Moon', async ({ page }) => {
   await arrive(page)
-  await page.getByRole('button', { name: 'Closest to the Moon' }).click()
+  await page.getByRole('button', { name: 'Passes nearest the Moon' }).click()
   const ranked = rankByMoon(passes)
   await expect(rows(page)).toHaveCount(ranked.length)
   await expect(rows(page).first()).toContainText(time(ranked[0]!.rise.utc).slice(0, 5))
@@ -115,11 +120,52 @@ test('recalculates an open pass from new orbital data and stops a replay', async
 
 test('explains a place without passes and missing data', async ({ page }) => {
   await arrive(page, { latitude: 88, longitude: 0, height: 0 })
-  await expect(page.getByText(/No passes found/)).toBeVisible()
+  await expect(page.getByText(/No ISS passes found/)).toBeVisible()
+  await expect(rows(page)).toHaveText(['01:28Full Moon'])
   await page.route('**/data/orbits/stations.json', (route) => route.fulfill({ status: 404 }))
   await page.reload()
-  await expect(page.getByText('The orbital data could not load.')).toBeVisible()
+  await expect(page.getByText(/The orbital data could not load/)).toBeVisible()
+  await expect(rows(page)).toHaveText(['01:28Full Moon'])
   await expect(page.getByRole('button', { name: 'Observer', exact: true })).toBeEnabled()
+})
+
+test('groups events by day in the chosen time zone', async ({ page }) => {
+  await arrive(page)
+  const moon = fullMoons(now, now + 31 * day)[0]!
+  expect(new Date(moon).toISOString()).toContain('2026-12-24T01:28')
+  const full = (date: string) =>
+    page.getByRole('region', { name: date }).getByRole('button', { name: /Full Moon/ })
+  await expect(full('Thu, 24 Dec 2026')).toHaveText('01:28Full Moon')
+  // The same instant is still the evening before in New York.
+  const zone = page.getByRole('combobox', { name: 'Time zone' })
+  await zone.selectOption('America/New_York')
+  await expect(full('Wed, 23 Dec 2026')).toHaveText('20:28Full Moon')
+  await page.reload()
+  await expect(zone).toHaveValue('America/New_York')
+
+  await full('Wed, 23 Dec 2026').click()
+  await expect(page.getByRole('heading', { name: 'Full Moon' })).toBeFocused()
+  await expect(clockText(page)).toContainText(time(moon))
+  await expect(page.locator('.pass-detail')).toContainText('Wed, 23 Dec 2026, 20:28 GMT-5')
+  await expect(page.getByRole('img', { name: /Sky chart. The Moon is/ })).toBeVisible()
+  await expect(page.locator('.observer-mark')).toHaveClass(/visible/)
+  await page.getByRole('button', { name: 'Calendar' }).click()
+  await expect(clockText(page)).toContainText('18:00:00')
+})
+
+test('covers the chosen range and restores a simulated time', async ({ page }) => {
+  await arrive(page, null)
+  const range = page.getByRole('combobox', { name: 'Show' })
+  await range.selectOption('Next year')
+  await expect(rows(page)).toHaveCount(fullMoons(now, Date.UTC(2026, 11, 22) + 366 * day).length)
+  await page.locator('input[type="datetime-local"]').fill('2026-12-26T06:00')
+  await range.selectOption('Next week')
+  await expect(page.getByText('Nothing in this time.')).toBeVisible()
+  await range.selectOption('Next month')
+  await rows(page).first().click()
+  await expect(clockText(page)).not.toContainText('06:00:00')
+  await page.keyboard.press('Escape')
+  await expect(clockText(page)).toContainText('06:00:00')
 })
 
 test('keeps the text clear of the controls and the clock', async ({ page, isMobile }) => {

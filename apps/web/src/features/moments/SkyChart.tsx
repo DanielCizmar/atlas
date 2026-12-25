@@ -18,19 +18,22 @@ function project({ azimuth, elevation }: Pick<Sighting, 'azimuth' | 'elevation'>
 }
 
 interface Props {
-  elements: Elements
   observer: Observer
-  pass: Pass
+  /** The pass to draw. Without it the chart shows only the Moon. */
+  flight?: { pass: Pass; elements: Elements }
   utc: number
 }
 
 /** The whole sky with the horizon as its edge, the path of a pass, the ISS and the Moon. */
-export function SkyChart({ elements, observer, pass, utc }: Props) {
+export function SkyChart({ observer, flight, utc }: Props) {
   const sight = (at: number) => {
-    const state = stateAt(elements, at)
+    const state = flight && stateAt(flight.elements, at)
     return state && sightingOf(observer, state.position)
   }
-  const path = Array.from({ length: 41 }, (_, i) => sight(pass.rise.utc + (pass.duration * i) / 40))
+  const pass = flight?.pass
+  const path = Array.from({ length: pass ? 41 : 0 }, (_, i) =>
+    sight(pass!.rise.utc + (pass!.duration * i) / 40),
+  )
     .filter((sighting) => sighting !== undefined)
     .map(project)
     .map(({ x, y }, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`)
@@ -43,13 +46,16 @@ export function SkyChart({ elements, observer, pass, utc }: Props) {
   const out = moon ? Math.hypot(moon.x, moon.y) : 0
   const high = out < 30
   const inward = high ? 1 : 1 - 24 / out
-  const { rise, culmination, set } = pass
+  const label = pass
+    ? `The ISS rises in the ${compassPoint(pass.rise.azimuth)}, climbs to ${formatElevation(pass.culmination.elevation)} in the ${compassPoint(pass.culmination.azimuth)} and sets in the ${compassPoint(pass.set.azimuth)}.`
+    : moonNow &&
+      `The Moon is ${formatElevation(moonNow.elevation)} high in the ${compassPoint(moonNow.azimuth)}.`
   return (
     <svg
       className="sky-chart"
       viewBox="-104 -104 208 208"
       role="img"
-      aria-label={`Sky chart. The ISS rises in the ${compassPoint(rise.azimuth)}, climbs to ${formatElevation(culmination.elevation)} in the ${compassPoint(culmination.azimuth)} and sets in the ${compassPoint(set.azimuth)}.`}
+      aria-label={`Sky chart. ${label}`}
     >
       <circle className="horizon" r={radius} />
       <circle className="ring" r={(radius * 2) / 3} />
@@ -64,7 +70,7 @@ export function SkyChart({ elements, observer, pass, utc }: Props) {
           Moon
         </text>
       )}
-      <path className="path" d={path} />
+      {pass && <path className="path" d={path} />}
       {iss && <circle className="iss" cx={iss.x} cy={iss.y} r={6} />}
     </svg>
   )
