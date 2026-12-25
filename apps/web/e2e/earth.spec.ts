@@ -157,9 +157,10 @@ test('lists the working modules and the next planned one', async ({ page }) => {
     'Earth',
     'Orbital',
     'Moments',
+    'Director',
     'SkyComing next',
   ])
-  await expect(menu.getByRole('link')).toHaveCount(3)
+  await expect(menu.getByRole('link')).toHaveCount(4)
 })
 
 test('supports the information dialog with the keyboard', async ({ page }) => {

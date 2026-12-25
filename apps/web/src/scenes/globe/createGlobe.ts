@@ -11,6 +11,7 @@ import {
 } from 'cesium'
 import { blendDirections, sunDirection, type Direction } from '../../domain/astronomy/sun'
 import { formatCoordinates } from '../../domain/coordinates/format'
+import type { CameraAction, Outcome } from '../../domain/director/sequence'
 import type { Elements } from '../../domain/orbit/elements'
 import type { EarthView } from '../../domain/share/link'
 import { createCountryHighlight } from './countryHighlight'
@@ -292,8 +293,15 @@ export async function createGlobe(
     },
     progress: () => (tiles.progress() + detail.progress()) / 2,
     onClose: orbit.conceal,
-    onLeft: () => compose(false),
-    onLost: () => compose(false),
+    onLeft: () => {
+      // Nothing else brings the camera back above the satellite when it is not followed.
+      if (!onRelease) target = orbit.position()
+      compose(false)
+    },
+    onLost: () => {
+      act?.('lost')
+      compose(false)
+    },
   })
 
   const placeModel = createPlaceModel(
@@ -354,6 +362,7 @@ export async function createGlobe(
     onPosition(formatCoordinates(CesiumMath.toDegrees(latitude), CesiumMath.toDegrees(longitude)))
   }
   function compose(animate: boolean) {
+    act?.('interrupted')
     station.release()
     placeView.release()
     placeModel.clear()
@@ -431,6 +440,99 @@ export async function createGlobe(
     if (duration) stopAnimation = scene.preUpdate.addEventListener(draw)
     draw()
   }
+  // One action of a sequence at a time. Calling `act` ends it. Everything runs on frames, so a
+  // hidden tab waits and no timer outlives the action.
+  let act: ((outcome: Outcome) => void) | undefined
+  /** The user, or anything else that needs the camera, ends a sequence. */
+  function interrupt() {
+    if (!act) return
+    act('interrupted')
+    station.interrupt()
+  }
+  function perform(action: CameraAction) {
+    act?.('interrupted')
+    // A new sequence starts from the whole globe with a cut.
+    if (action.kind === 'travel' && station.active()) {
+      target = orbit.position()
+      compose(false)
+    }
+    return new Promise<Outcome>((resolve) => {
+      const end = (outcome: Outcome) => {
+        if (act !== end) return
+        act = closeUp = undefined
+        stop()
+        countries.setActive(preview === false && !station.active())
+        resolve(outcome)
+      }
+      act = end
+      countries.setActive(false)
+      const started = performance.now()
+      const frame =
+        action.kind === 'travel'
+          ? travel(action, end)
+          : () => {
+              if (action.kind === 'approach') {
+                if (!station.active() && !orbit.position()) end('lost')
+              } else if (!station.active()) end('lost')
+              // The station is already turned. Only the time passes.
+              else if (motion.matches && performance.now() - started > action.move) end('done')
+            }
+      const stop = scene.preUpdate.addEventListener(() => {
+        scene.requestRender()
+        frame()
+      })
+      if (action.kind === 'approach')
+        closeUp = {
+          onModel: (status) => {
+            if (status !== 'failed' || !act) return
+            act('lost')
+            // There is nothing to see down there, so go back above it.
+            target = orbit.position()
+            compose(false)
+          },
+          onWait: () => {},
+          // Also after the circle that follows, which uses the same listeners.
+          onArrive: () => act?.('done'),
+        }
+      else if (action.kind === 'circle' && !motion.matches) station.circle(action.move)
+      scene.requestRender()
+    })
+  }
+  /** Moves above a point on Earth, or above the satellite, which it then follows. */
+  function travel(
+    { to, altitude, move, hold }: Extract<CameraAction, { kind: 'travel' }>,
+    end: (outcome: Outcome) => void,
+  ) {
+    let start: { time: number; latitude: number; longitude: number; pixels: number } | undefined
+    if (satellite) station.prepare()
+    return () => {
+      // The entrance from the menu comes first.
+      if (stopAnimation || !revealed) return
+      const at = to === 'satellite' ? orbit.position() : to
+      if (!at) return end('lost')
+      if (!start) {
+        const { latitude, longitude, height } = camera.positionCartographic
+        start = {
+          time: performance.now(),
+          latitude: CesiumMath.toDegrees(latitude),
+          longitude: CesiumMath.toDegrees(longitude),
+          pixels: radiusAt(height),
+        }
+      }
+      const elapsed = performance.now() - start.time
+      const left = 1 - ease(motion.matches ? 1 : Math.min(1, elapsed / move))
+      const pixels = altitude ? radiusAt(altitude * 1000) : wholeGlobe()
+      camera.setView({
+        destination: Cartesian3.fromDegrees(
+          at.longitude + wrapDegrees(start.longitude - at.longitude) * left,
+          at.latitude + (start.latitude - at.latitude) * left,
+          heightAt(CesiumMath.lerp(pixels, start.pixels, left)),
+        ),
+      })
+      if (elapsed > move + hold) end('done')
+    }
+  }
+
   // Cesium's moveEnd can stay silent when nothing else redraws the scene, such as while time is
   // paused. Report once the camera has rested for a few frames instead.
   const lastSeen = Cartesian3.clone(camera.positionWC)
@@ -525,6 +627,9 @@ export async function createGlobe(
     return places.at(event.clientX - left, event.clientY - top)
   }
   let press: { x: number; y: number } | undefined
+  // The same press or turn of the wheel then moves the camera.
+  for (const type of ['pointerdown', 'wheel'] as const)
+    widget.canvas.addEventListener(type, interrupt, { signal: input.signal, passive: true })
   widget.canvas.addEventListener(
     'pointerdown',
     (event) => {
@@ -578,6 +683,7 @@ export async function createGlobe(
   observer.observe(container)
   function destroy() {
     signal.removeEventListener('abort', destroy)
+    act?.('interrupted')
     stopAnimation?.()
     stopSun()
     stopFollowing()
@@ -628,7 +734,14 @@ export async function createGlobe(
   }
   if (signal.aborted) return
   return {
+    /** Performs one camera action. Anything that takes the camera interrupts it. */
+    perform,
+    /** Ends the current action where it is and hands the camera to the user. */
+    interrupt,
+    /** Whether the camera is at the station. */
+    isCloseUp: () => station.active(),
     reset() {
+      interrupt()
       if (station.active()) station.reset()
       else if (placeView.active()) placeView.reset()
       else compose(false)
@@ -733,6 +846,7 @@ export async function createGlobe(
       scene.requestRender()
     },
     zoom(inward: boolean) {
+      interrupt()
       if (station.active()) {
         station.zoom(inward ? 0.7 : 1 / 0.7)
         return

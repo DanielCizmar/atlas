@@ -1057,6 +1057,91 @@ dialog a {
   font-weight: 600;
   color: white;
 }
+.director-intro {
+  max-width: 300px;
+  margin: 8px 0 16px;
+  font:
+    15px/1.5 'Instrument Sans Variable',
+    sans-serif;
+  color: #dbe7f3;
+}
+.director-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.director-actions button,
+.director-stage button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 42px;
+  padding: 0 18px 0 14px;
+  font:
+    600 15px 'Instrument Sans Variable',
+    sans-serif;
+  color: white;
+  background: #08121fe0;
+  border: 1px solid #ffffff59;
+  border-radius: 999px;
+}
+.director-actions .play-sequence:enabled {
+  color: #04101c;
+  background: var(--ice);
+  border-color: var(--ice);
+}
+.director-actions button:disabled {
+  color: #a9bacb;
+  cursor: default;
+}
+:is(.director-actions, .director-stage) svg {
+  width: 18px;
+  height: 18px;
+}
+/* Nothing but the caption and a way out while a sequence plays. */
+.director-stage {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: 10vh;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+}
+.director-stage::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -60px calc(-1 * var(--pad)) -10vh;
+  background: linear-gradient(transparent, #020812b3 60%);
+}
+.director-stage button {
+  flex: none;
+  pointer-events: auto;
+}
+.director-stage .caption {
+  max-width: 24em;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-shadow:
+    0 1px 3px #020812,
+    0 0 18px #020812;
+}
+.director-stage .source {
+  margin-top: 8px;
+  font:
+    13px/1.4 'Instrument Sans Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #dbe7f3;
+  text-shadow: 0 0 6px #020812;
+}
 .pass-order {
   display: flex;
   gap: 18px;
@@ -1757,6 +1842,25 @@ time.simulated {
   .orbit-facts {
     margin-top: 0;
   }
+  .director-notes {
+    position: fixed;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: 92px;
+  }
+  .director-intro {
+    margin: 0 0 12px;
+  }
+  .module:has(> .timebar.open) .director-notes {
+    display: none;
+  }
+  .director-stage {
+    bottom: 44px;
+    gap: 16px;
+  }
+  .director-stage .caption {
+    font-size: 19px;
+  }
   /* Beside the title, where the globe leaves room. */
   .orbit-legend {
     position: absolute;
@@ -2103,8 +2207,19 @@ time.simulated {
     font-size: 32px;
   }
   .home .row {
-    height: 48px;
-    font-size: 16px;
+    height: 38px;
+    font-size: 15px;
+  }
+  .director-notes {
+    position: static;
+    width: 300px;
+    margin-top: 8px;
+  }
+  .director-stage {
+    bottom: 34px;
+  }
+  .director-stage .caption {
+    font-size: 19px;
   }
   .viewer header {
     top: 4px;

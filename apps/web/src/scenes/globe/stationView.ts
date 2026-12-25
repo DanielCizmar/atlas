@@ -20,9 +20,12 @@ export type ModelStatus = 'loading' | 'ready' | 'failed'
 
 export interface StationEvents {
   onModel: (status: ModelStatus) => void
-  onPart: (part: PartId) => void
+  /** Without it the parts have no dots. */
+  onPart?: (part: PartId) => void
   /** How much is ready, from 0 to 1, while the camera waits to fly. Null once it leaves. */
   onWait: (progress: number | null) => void
+  /** The camera has arrived at the station or finished a turn. */
+  onArrive?: () => void
 }
 
 const flightTime = 2800
@@ -90,6 +93,8 @@ export function createStationView(
   let drawnFrames = 0
   let close = false
   let drawn = NaN
+  /** How much the camera aims past the station, from 0 to 1. Kept when a flight is interrupted. */
+  let shift = 1
   const placed = new Cartesian3()
   let selected: PartId | null = null
   let limits: [number, number] | undefined
@@ -104,7 +109,7 @@ export function createStationView(
     element.tabIndex = -1
     element.className = 'part'
     element.dataset.part = id
-    element.addEventListener('click', () => events?.onPart(id))
+    element.addEventListener('click', () => events?.onPart?.(id))
     overlay.append(element)
     return { id, element, at: new Cartesian3(...stationParts[id].at) }
   })
@@ -156,6 +161,7 @@ export function createStationView(
   }
   /** Aims a little past the station, which moves it clear of the panels. */
   function look({ heading, pitch, range }: Pose, aside = 1) {
+    shift = aside
     camera.lookAtTransform(frame, new HeadingPitchRange(heading, pitch, range))
     Cartesian3.clone(camera.position, placed)
     const { clientWidth: w, clientHeight: h } = container
@@ -300,9 +306,10 @@ export function createStationView(
         controls.enableInputs = true
         // Picked while the camera was still on its way down.
         if (duration === flightTime && selected) turnTo(selected)
+        events?.onArrive?.()
       }
     } else {
-      look(pose())
+      look(pose(), shift)
     }
     setClose(Cartesian3.magnitude(camera.position) < closeRange)
     scene.requestRender()
@@ -314,7 +321,7 @@ export function createStationView(
   const stopPlacing = scene.postRender.addEventListener(() => {
     if (!close) return
     // Dots would crowd a distant station and point at nothing before the model is there.
-    const show = !flight && model?.ready && pose().range < 700
+    const show = events?.onPart && !flight && model?.ready && pose().range < 700
     const taken: Cartesian2[] = []
     // The selected part keeps its dot when others are too close.
     const order = [...dots].sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
@@ -380,6 +387,24 @@ export function createStationView(
       ).height
       fly(from, { heading: north, pitch: straightDown, range: height - altitude }, flightTime, true)
     },
+    /** Loads the model ahead of a visit. */
+    prepare: () => void load(),
+    /** Moves slowly around the station. */
+    circle(duration: number) {
+      const { heading, range } = resting()
+      fly(pose(), { heading: heading + 1.3, pitch: -0.14, range }, duration)
+    },
+    /**
+     * Ends a flight where it is and hands over the camera. High above Earth that is the view of the
+     * globe again, and closer the user turns around the station.
+     */
+    interrupt() {
+      if (!elements || !flight) return
+      stopWaiting()
+      if (Cartesian3.magnitude(camera.position) > (limits?.[0] ?? 0)) return release()
+      flight = undefined
+      controls.enableInputs = true
+    },
     release,
     reset() {
       turnTo(null)
@@ -388,7 +413,7 @@ export function createStationView(
       if (!elements || flight) return
       const { minimumZoomDistance: min, maximumZoomDistance: max } = controls
       const { range, ...rest } = pose()
-      look({ ...rest, range: Math.min(max, Math.max(min, range * factor)) })
+      look({ ...rest, range: Math.min(max, Math.max(min, range * factor)) }, shift)
       scene.requestRender()
     },
     /** Marks a part and turns the camera to where it can be seen, or to the whole station. */
