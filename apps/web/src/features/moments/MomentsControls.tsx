@@ -218,14 +218,18 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
                     </>
                   )}
                 </div>
-                {observer && !station && !failed && <p>Loading orbital data…</p>}
-                <Calendar
-                  events={events.filter(({ end }) => end >= utc)}
-                  passes={passes.filter(({ set }) => set.utc > utc)}
-                  elements={elements}
-                  zone={zone}
-                  onOpen={open}
-                />
+                {observer && !station && !failed ? (
+                  <p>Loading orbital data…</p>
+                ) : (
+                  // Shown only once it is whole. Rows would otherwise move under the pointer.
+                  <Calendar
+                    events={events.filter(({ end }) => end >= utc)}
+                    passes={passes.filter(({ set }) => set.utc > utc)}
+                    elements={elements}
+                    zone={zone}
+                    onOpen={open}
+                  />
+                )}
               </>
             )}
           </div>

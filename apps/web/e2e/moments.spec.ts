@@ -84,6 +84,21 @@ test('opens a pass in the scene, replays it and returns to now', async ({ page }
   await expect(page.getByText('Live', { exact: true })).toHaveCount(1)
 })
 
+test('shows the list only once the passes are in it', async ({ page }) => {
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await arrive(page)
+  await page.route('**/data/orbits/stations.json', async (route) => {
+    await held
+    await route.fulfill({ json: snapshot(elements) })
+  })
+  await page.reload()
+  await expect(page.getByText('Loading orbital data…')).toBeVisible()
+  await expect(rows(page)).toHaveCount(0)
+  answer()
+  await expect(rows(page).first()).toContainText('ISS')
+})
+
 test('orders passes by distance from the Moon', async ({ page }) => {
   await arrive(page)
   await page.getByRole('button', { name: 'Passes nearest the Moon' }).click()
