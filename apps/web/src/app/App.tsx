@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { GlobeView } from '../scenes/globe/GlobeView'
 import type { Globe } from '../scenes/globe/createGlobe'
+import { MomentsControls } from '../features/moments/MomentsControls'
 import { OrbitalControls } from '../features/orbital/OrbitalControls'
 import { useStation } from '../features/orbital/useStation'
 import { EarthControls } from '../features/earth/EarthControls'
@@ -16,21 +17,22 @@ export function App() {
   const { pathname } = useLocation()
   const closeUp = pathname === '/orbital/iss'
   const orbital = pathname === '/orbital' || closeUp
+  const moments = pathname === '/moments'
   const place = places.find(({ id }) => pathname === `/earth/${id}`)
-  const preview = pathname !== '/earth' && !place && !orbital
+  const preview = pathname !== '/earth' && !place && !orbital && !moments
   const [globe, setGlobe] = useState<Globe | null>(null)
   const [position, setPosition] = useState('')
   const quality = useQuality()
-  const shown = orbital ? countries.orbital : countries.earth
+  const shown = orbital || moments ? countries.orbital : countries.earth
   const names = useSwitch(shown.names)
   const outlines = useSwitch(shown.outlines)
   const orbit = useSwitch(orbitLine)
   const track = useSwitch(groundTrackLine)
   // Before the preview effect, so a shared view frames the first entrance.
   const notice = useEarthLink(globe)
-  const { station, failed, retry } = useStation(orbital)
+  const { station, failed, retry } = useStation(orbital || moments)
   const { rate, paused } = useClockState()
-  const satellite = (orbital && station?.elements) || null
+  const satellite = ((orbital || moments) && station?.elements) || null
   const fast = rate === 86_400 && !paused
   useEffect(() => globe?.showSatellite(satellite, fast), [globe, satellite, fast])
   useEffect(() => globe?.showLines({ orbit, track }), [globe, orbit, track])
@@ -39,9 +41,9 @@ export function App() {
   useEffect(() => {
     document.title = preview
       ? 'ATLAS · Digital Observatory'
-      : `${closeUp ? 'ISS' : orbital ? 'Orbital' : (place?.name ?? 'Earth')} · ATLAS`
+      : `${closeUp ? 'ISS' : orbital ? 'Orbital' : moments ? 'Moments' : (place?.name ?? 'Earth')} · ATLAS`
     globe?.setPreview(preview)
-  }, [globe, preview, orbital, closeUp, place])
+  }, [globe, preview, orbital, moments, closeUp, place])
   return (
     <main className={preview ? 'home' : 'viewer'}>
       <div className="stars" aria-hidden="true" />
@@ -80,6 +82,12 @@ export function App() {
               failed={failed}
               onRetry={retry}
             />
+          }
+        />
+        <Route
+          path="/moments"
+          element={
+            <MomentsControls globe={globe} station={station} failed={failed} onRetry={retry} />
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

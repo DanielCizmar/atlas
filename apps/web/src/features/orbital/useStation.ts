@@ -3,7 +3,7 @@ import type { Elements } from '../../domain/orbit/elements'
 import { parseSnapshot } from '../../domain/orbit/snapshot'
 
 const iss = 'satellite:25544'
-/** Ask again on a later visit once the loaded snapshot is this old. The job runs every 6 hours. */
+/** Ask again once the loaded snapshot is this old, also while it stays in use. The job runs every 6 hours. */
 const REFRESH_MS = 3_600_000
 
 export interface Station {
@@ -11,7 +11,7 @@ export interface Station {
   source: string
 }
 
-/** Loads the ISS elements on the first visit to Orbital. Known elements survive a failed refresh. */
+/** Loads the ISS elements on the first visit to a module that needs them. Known elements survive a failed refresh. */
 export function useStation(wanted: boolean) {
   const [station, setStation] = useState<Station>()
   const [loadedAt, setLoadedAt] = useState(-Infinity)
@@ -19,7 +19,12 @@ export function useStation(wanted: boolean) {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!wanted || performance.now() - loadedAt < REFRESH_MS) return
+    if (!wanted) return
+    const left = loadedAt + REFRESH_MS - performance.now()
+    if (left > 0) {
+      const timer = setTimeout(() => setAttempt((n) => n + 1), left)
+      return () => clearTimeout(timer)
+    }
     const controller = new AbortController()
     async function load() {
       const response = await fetch('/data/orbits/stations.json', { signal: controller.signal })

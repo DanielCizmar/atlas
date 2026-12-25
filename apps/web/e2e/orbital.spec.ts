@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { dragGlobe } from './drag'
-import { formatCoordinates } from '../src/domain/coordinates/format'
 import { parseElements } from '../src/domain/orbit/elements'
+import { formatAzimuth, formatCoordinates, formatElevation } from '../src/domain/coordinates/format'
+import { sightingOf } from '../src/domain/coordinates/observer'
 import { stateAt } from '../src/domain/orbit/orbit'
 
 const { elements } = JSON.parse(readFileSync('src/domain/orbit/iss.fixture.json', 'utf8')) as {
@@ -245,4 +246,76 @@ test('keeps the notes between the globe and the time panel on phones', async ({
     expect(box.bottom).toBeLessThanOrEqual(boxes[i + 1]?.top ?? 276)
   const clock = (await page.getByRole('group', { name: 'Simulation time' }).boundingBox())!
   expect(clock.y + clock.height).toBeLessThan(52)
+})
+
+test('says where to look for the ISS from a chosen place', async ({ page, isMobile }) => {
+  await serveSnapshot(page)
+  await page.goto('/orbital')
+  const button = page.getByRole('button', { name: 'Observer', exact: true })
+  await button.click()
+  const panel = page.getByRole('form', { name: 'Observer' })
+  const latitude = panel.getByLabel('Latitude')
+  const longitude = panel.getByLabel('Longitude')
+  const result = panel.getByRole('region', { name: 'ISS from the observer' })
+  await expect(result).toHaveCount(0)
+  await latitude.fill('95')
+  await longitude.fill('17,1077')
+  await longitude.press('Enter')
+  await expect(latitude).toBeFocused()
+  await expect(latitude).toHaveAccessibleDescription('Enter −90 to 90')
+  await latitude.fill('48.1486')
+  await panel.getByLabel('Height').fill('180')
+  await panel.getByRole('button', { name: 'Save' }).click()
+
+  const observer = { latitude: 48.1486, longitude: 17.1077, height: 180 }
+  const expected = (utc: number) => {
+    const { azimuth, elevation } = sightingOf(
+      observer,
+      stateAt(parseElements(elements), utc)!.position,
+    )
+    return [formatAzimuth(azimuth), formatElevation(elevation)]
+  }
+  const shown = result.locator('dd')
+  await expect(shown.nth(0)).toHaveText(expected(now)[0]!)
+  await expect(shown.nth(1)).toHaveText(expected(now)[1]!)
+
+  // It stays inside the screen, also on a phone on its side, and scrolls where it must.
+  const sizes = isMobile
+    ? [
+        [390, 664],
+        [320, 560],
+        [740, 300],
+      ]
+    : [
+        [1366, 768],
+        [1024, 600],
+      ]
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width: width!, height: height! })
+    // The buttons glide to their new place.
+    await expect
+      .poll(async () => {
+        const box = (await page.locator('.popover-panel').boundingBox())!
+        return Math.min(box.x, box.y, height! - box.y - box.height)
+      })
+      .toBeGreaterThanOrEqual(0)
+    await expect(shown.nth(0)).toBeInViewport({ ratio: 1 })
+  }
+
+  // The place survives a reload and never enters the address.
+  await page.reload()
+  await seek(page, '2026-12-22T18:46')
+  await button.click()
+  await expect(latitude).toHaveValue('48.1486')
+  const later = expected(Date.parse('2026-12-22T18:46:00Z'))
+  await expect(shown.nth(0)).toHaveText(later[0]!)
+  await expect(shown.nth(1)).toHaveText(later[1]!)
+  expect(page.url()).not.toContain('48.1')
+  await seek(page, '2027-02-01T18:00')
+  await expect(result).toHaveText('The ISS position is not available for this time.')
+  await panel.getByRole('button', { name: 'Clear' }).click()
+  await expect(result).toHaveCount(0)
+  await expect(latitude).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(button).toBeFocused()
 })

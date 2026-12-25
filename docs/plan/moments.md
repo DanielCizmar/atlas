@@ -2,7 +2,7 @@
 
 [Plan](../../PLAN.md) · [Shared rules](../../PLAN.md#shared-rules) · [API draft](../api.md)
 
-Route `/moments`. Planned.
+Route `/moments`. It lists ISS passes. The calendar follows in F19.
 
 ## F18 Eclipse Simulator
 
@@ -32,8 +32,8 @@ Predict a notable event, show where to look and replay the predicted geometry.
 
 **Inputs** — [F09](orbital.md#f09-orbital-mechanics), [F13](sky.md#f13-sky-mode), [F15](solar-system.md#f15-moon--planets) and [F23](shared.md#f23-time-machine). [F19](moments.md#f19-astronomical-calendar) consumes these results.
 
-- [ ] **v0.4** · Search a bounded time range for ISS passes above the observer's horizon. Return rise, culmination, set, direction, duration and input epoch. Open a pass in the scene.
-- [ ] **v0.4** · Rank candidates by minimum apparent separation from the Moon. Mark the uncertainty and distinguish an ordinary close approach from a possible transit.
+- [x] **v0.4** · Search a bounded time range for ISS passes above the observer's horizon. Return rise, culmination, set, direction, duration and input epoch. Open a pass in the scene. _The list covers up to eight days, cut to the week around the epoch. Opening a pass shows it on the globe and in a sky chart, and it can be replayed. New elements recalculate an open pass and say so._
+- [x] **v0.4** · Rank candidates by minimum apparent separation from the Moon. Mark the uncertainty and distinguish an ordinary close approach from a possible transit. _The uncertainty comes from one comparison with NASA's trajectory. A reboost after the epoch exceeds it._
 - [ ] **v0.6** · Refine the minimum and disk crossings using the same topocentric frame and angular radii. Search nearby observing locations within a bounded area. Recompute with fresh elements before observation.
 
 **Verify** — Use a missed disk, grazing approach, crossing and empty range. Compare timing to a reference with matching elements. A changed epoch prompts recalculation. Playback remains SIMULATION.

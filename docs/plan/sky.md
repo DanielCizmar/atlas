@@ -21,7 +21,7 @@ Set an observer anywhere on Earth and look around the sky at a chosen time.
 
 **Inputs** — [F23](shared.md#f23-time-machine) and coordinate transforms in `domain/coordinates`.
 
-- [ ] **v0.4** · Accept manual WGS84 latitude, longitude and height with a stated reference. Compute local azimuth and elevation for other modules.
+- [x] **v0.4** · Accept manual WGS84 latitude, longitude and height with a stated reference. Compute local azimuth and elevation for other modules. _Orbital's Observer panel sets the place and shows the direction to the ISS. Angles are geometric, without refraction. The place stays in the browser._
 - [ ] **v0.5** · Build the interactive sky view in the Three.js scene with manual pan and zoom. Offer opt-in location and orientation on supported secure contexts. Stop sensor listeners on exit.
 
 **Verify** — Check cardinal directions, high latitudes and an observer change at fixed UTC. Refused permissions and insecure mobile origins retain manual controls.

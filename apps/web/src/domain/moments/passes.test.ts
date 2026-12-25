@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import { parseElements } from '../orbit/elements'
+import iss from '../orbit/iss.fixture.json'
+import { USABLE_MS } from '../orbit/orbit'
+// Skyfield with the JPL DE421 ephemeris and the same ISS elements, three days from the epoch:
+// UTC, azimuth and elevation in degrees at rise, culmination and set, and the closest approach to
+// the Moon's centre found in steps of 0.1 s. Neither uses refraction.
+import fixture from './passes.fixture.json'
+import { findPasses, rankByMoon, separationOf } from './passes'
+
+const elements = parseElements(iss.elements)
+const { epoch } = elements
+const day = 86_400_000
+type Reference = {
+  points: [string, number, number][]
+  moon: [string, number] | null
+}
+const greenwich = fixture.sites[0]!.observer
+
+describe('findPasses', () => {
+  it.each(fixture.sites)(
+    'agrees with Skyfield from latitude $observer.latitude',
+    ({ observer, passes }) => {
+      const ours = findPasses(elements, observer, epoch, epoch + 3 * day)
+      expect(ours).toHaveLength(passes.length)
+      for (const [i, reference] of (passes as Reference[]).entries()) {
+        const { rise, culmination, set, duration, moon } = ours[i]!
+        for (const [j, point] of [rise, culmination, set].entries()) {
+          const [utc, azimuth, elevation] = reference.points[j]!
+          expect(Math.abs(point.utc - Date.parse(utc))).toBeLessThan(300)
+          expect(separationOf(point, { azimuth, elevation })).toBeLessThan(0.1)
+        }
+        expect(duration).toBe(set.utc - rise.utc)
+        expect(Boolean(moon)).toBe(Boolean(reference.moon))
+        if (moon && reference.moon)
+          expect(Math.abs(moon.separation - reference.moon[1])).toBeLessThan(0.05)
+      }
+    },
+  )
+
+  it('tells a crossing, a grazing approach and a missed disk apart', () => {
+    const found = (fixture.transits as { observer: typeof greenwich; passes: Reference[] }[]).map(
+      ({ observer, passes }) => {
+        const [utc, separation] = passes[0]!.moon!
+        const at = Date.parse(utc)
+        const moon = findPasses(elements, observer, at - 60_000, at + 60_000)[0]!.moon!
+        expect(Math.abs(moon.utc - at)).toBeLessThan(300)
+        // About 1/15 of the Moon's radius.
+        expect(Math.abs(moon.separation - separation)).toBeLessThan(0.02)
+        return moon
+      },
+    )
+    const crossing = found[0]!
+    expect(crossing.separation).toBeLessThan(crossing.moonRadius / 10)
+    expect(crossing.kind).toBe('possible-transit')
+    // Its centre passes at the very edge of the disk, so nobody can tell.
+    const grazing = found[4]!
+    expect(Math.abs(grazing.separation - grazing.moonRadius)).toBeLessThan(grazing.uncertainty)
+    expect(grazing.kind).toBe('possible-transit')
+    const miss = found[5]!
+    expect(miss.separation - miss.uncertainty).toBeGreaterThan(miss.moonRadius)
+    expect(miss.kind).toBe('close')
+  })
+
+  it('includes a pass in progress and excludes one that starts later', () => {
+    const [first, second] = findPasses(elements, greenwich, epoch, epoch + day)
+    const during = findPasses(elements, greenwich, first!.culmination.utc, second!.rise.utc - 1000)
+    expect(during).toHaveLength(1)
+    expect(Math.abs(during[0]!.rise.utc - first!.rise.utc)).toBeLessThan(50)
+  })
+
+  it('finds nothing in empty, reversed and unusable ranges', () => {
+    const [first, second] = findPasses(elements, greenwich, epoch, epoch + day)
+    const gap = [first!.set.utc + 1000, second!.rise.utc - 1000] as const
+    expect(findPasses(elements, greenwich, ...gap)).toEqual([])
+    expect(findPasses(elements, greenwich, epoch + day, epoch)).toEqual([])
+    const end = epoch + USABLE_MS
+    expect(findPasses(elements, greenwich, end + day, end + 3 * day)).toEqual([])
+    // The ISS stays below the horizon close to the poles.
+    const pole = { latitude: 90, longitude: 0, height: 0 }
+    expect(findPasses(elements, pole, epoch, epoch + day)).toEqual([])
+  })
+
+  it('never predicts beyond the usable days', () => {
+    const passes = findPasses(elements, greenwich, epoch - 30 * day, epoch + 30 * day)
+    expect(passes.length).toBeGreaterThan(60)
+    expect(passes[0]!.rise.utc).toBeGreaterThanOrEqual(epoch - USABLE_MS)
+    expect(passes.at(-1)!.set.utc).toBeLessThanOrEqual(epoch + USABLE_MS)
+    const [near, far] = [passes.find(({ rise }) => rise.utc > epoch)!, passes.at(-1)!]
+    expect(far.uncertainty).toBeGreaterThan(near.uncertainty * 2)
+  })
+
+  it('moves with new elements and carries their epoch', () => {
+    // Two hours later, a slightly different orbit.
+    const { EPOCH, MEAN_ANOMALY, MEAN_MOTION } = iss.elements
+    const turned = (Number(MEAN_ANOMALY) + (Number(MEAN_MOTION) * 360 * 7200) / 86_400 + 1) % 360
+    const newer = parseElements({
+      ...iss.elements,
+      EPOCH: new Date(Date.parse(EPOCH + 'Z') + 7_200_000).toISOString().slice(0, -1),
+      MEAN_ANOMALY: turned,
+    })
+    const from = epoch + day
+    const before = findPasses(elements, greenwich, from, from + day)[0]!
+    const after = findPasses(newer, greenwich, from, from + day)[0]!
+    expect(before.epoch).toBe(epoch)
+    expect(after.epoch).toBe(newer.epoch)
+    const shift = Math.abs(after.culmination.utc - before.culmination.utc)
+    expect(shift).toBeGreaterThan(1000)
+    expect(shift).toBeLessThan(120_000)
+  })
+})
+
+it('ranks passes by distance from the Moon and leaves out those without it', () => {
+  const passes = findPasses(elements, greenwich, epoch, epoch + 3 * day)
+  const ranked = rankByMoon(passes)
+  expect(ranked).toHaveLength(passes.filter(({ moon }) => moon).length)
+  expect(ranked.length).toBeLessThan(passes.length)
+  const separations = ranked.map(({ moon }) => moon!.separation)
+  expect(separations).toEqual([...separations].sort((a, b) => a - b))
+})

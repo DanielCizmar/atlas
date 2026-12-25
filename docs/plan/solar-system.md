@@ -10,7 +10,7 @@ Compute the Moon's and planets' positions, distance, phase and illumination for 
 
 **Inputs** — [F23](shared.md#f23-time-machine), [F13](sky.md#f13-sky-mode) for the observer and Astronomy Engine.
 
-- [ ] **v0.4** · Compute the Moon's observer-relative direction, distance, angular radius and phase at UTC. Expose the values to Moments independently of rendering.
+- [x] **v0.4** · Compute the Moon's observer-relative direction, distance, angular radius and phase at UTC. Expose the values to Moments independently of rendering. _`moonAt` in `domain/astronomy` gives them for 1900–2100. Moments uses them for passes near the Moon._
 - [ ] **v0.5** · Compute planet vectors with explicit origin, frame, units and supported dates. Provide separate heliocentric and apparent observer views. Share results between Sky and event searches and cancel outdated work on a clock jump.
 - [ ] **v0.5** · Render the Moon and planets in Sky. Apply a credited lunar texture, orient the illuminated side toward the Sun and display phase and distance with units.
 

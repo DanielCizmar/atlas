@@ -15,6 +15,7 @@ import type { Elements } from '../../domain/orbit/elements'
 import type { EarthView } from '../../domain/share/link'
 import { createCountryHighlight } from './countryHighlight'
 import { createDetailTiles } from './detailTiles'
+import { createObserverLayer } from './observerLayer'
 import { createOrbitLayer } from './orbitLayer'
 import { createPlaceLayer, type PlaceMark } from './placeLayer'
 import { createPlaceModel, modelSize } from './placeModel'
@@ -56,6 +57,9 @@ const sunInterval = 10_000
 
 /** `auto` adapts to the device. `low` drops supersampling and the explorer's water and air effects. */
 export type Quality = 'auto' | 'low' | 'high'
+
+/** Where to put the camera. Without an altitude the whole globe is in view. */
+type Aim = Omit<EarthView, 'altitude'> & { altitude?: number }
 
 export async function createGlobe(
   container: HTMLElement,
@@ -157,7 +161,7 @@ export async function createGlobe(
   let stopAnimation: (() => void) | undefined
   let quality: Quality = 'auto'
   // A shared view replaces the explorer's default framing for the next entrance only.
-  let target: EarthView | undefined
+  let target: Aim | undefined
 
   // The explorer lights Earth for the clock's instant. The menu keeps its art direction, and
   // transitions turn the light between the two along a great circle.
@@ -258,6 +262,8 @@ export async function createGlobe(
     // Satellites are closer to the camera than the surface. 500 km covers low orbits.
     () => distanceScale() / Math.max(camera.positionCartographic.height / 1000 - 500, 100),
   )
+
+  const observerMark = createObserverLayer(container, scene)
 
   let satellite: Elements | null = null
   let warmed = false
@@ -364,7 +370,7 @@ export async function createGlobe(
       : Math.min(w * 0.49, h * 0.73)
     const shared = preview ? undefined : target
     target = undefined
-    const targetRadius = shared
+    const targetRadius = shared?.altitude
       ? radiusAt(shared.altitude * 1000)
       : preview
         ? previewRadius
@@ -583,6 +589,7 @@ export async function createGlobe(
     placeView.destroy()
     placeModel.destroy()
     orbit.destroy()
+    observerMark.destroy()
     station.destroy()
     tiles.destroy()
     detail.destroy()
@@ -637,9 +644,13 @@ export async function createGlobe(
       }
     },
     /** Frames the next entrance to the explorer on a view, or moves there now. */
-    goTo(view: EarthView) {
+    goTo(view: Aim) {
       target = view
       if (preview === false) compose(revealed)
+    },
+    /** Marks the place of observation, or nothing. */
+    showObserver(at: { latitude: number; longitude: number } | null) {
+      observerMark.show(at)
     },
     /** Shows a satellite with its orbit and ground track. `fast` keeps only the orbit. */
     showSatellite(elements: Elements | null, fast: boolean) {

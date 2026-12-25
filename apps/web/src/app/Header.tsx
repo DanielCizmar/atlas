@@ -56,7 +56,8 @@ export function Header() {
         <h2 id="about">About ATLAS</h2>
         <p>
           ATLAS is a 3D observatory for the web. Earth shows day and night and flies to famous
-          places. Orbital shows where the ISS is, where it has been and where it goes next.
+          places. Orbital shows where the ISS is, where it has been and where it goes next. Moments
+          predicts when it passes over a place that you set.
         </p>
         <p>
           Daylight follows the Sun's computed position for the selected time. Clouds and city lights
@@ -70,6 +71,12 @@ export function Header() {
           camera follows the ISS until you drag the globe. Up close, the station is a 3D model in
           its usual orientation. It leaves out visiting spacecraft, and the angles of its solar
           arrays are illustrative.
+        </p>
+        <p>
+          Passes are predicted from the same orbital data for up to a week. They are geometric: they
+          leave out refraction, hills, clouds and daylight. In the sky chart you look up, so east is
+          on the left. A possible Moon transit means that the prediction error reaches the Moon's
+          disk. The place that you set stays in this browser.
         </p>
         <p>
           Country names and disputed areas follow Natural Earth. Photos of places come from

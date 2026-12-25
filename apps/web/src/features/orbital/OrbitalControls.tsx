@@ -9,6 +9,7 @@ import { formatCoordinates } from '../../domain/coordinates/format'
 import { describeDistance, formatEpoch } from '../../domain/orbit/format'
 import { isUsable, stateAt, USABLE_MS } from '../../domain/orbit/orbit'
 import type { Globe } from '../../scenes/globe/createGlobe'
+import { ObserverMenu } from '../observer/ObserverMenu'
 import { StationDetails } from './StationDetails'
 import { ViewerControls } from '../viewer/ViewerControls'
 import type { Station } from './useStation'
@@ -188,6 +189,8 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
           </div>
         </>
       }
-    />
+    >
+      {!closeUp && <ObserverMenu target="ISS" position={state?.position} />}
+    </ViewerControls>
   )
 }

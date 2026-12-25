@@ -121,7 +121,8 @@ main {
 .country-name.visible {
   opacity: 1;
 }
-.orbit-overlay {
+.orbit-overlay,
+.observer-overlay {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -129,7 +130,7 @@ main {
   user-select: none;
   font-family: 'Instrument Sans Variable', sans-serif;
 }
-.orbit-overlay > * {
+:is(.orbit-overlay, .observer-overlay) > * {
   position: absolute;
   top: 0;
   left: 0;
@@ -138,8 +139,29 @@ main {
   white-space: nowrap;
   visibility: hidden;
 }
-.orbit-overlay > .visible {
+:is(.orbit-overlay, .observer-overlay) > .visible {
   visibility: visible;
+}
+.observer-mark::before {
+  content: '';
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  translate: -50% -50%;
+  background: var(--ice);
+  border: 3px solid #04101c;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--ice);
+}
+.observer-mark span {
+  position: absolute;
+  top: 12px;
+  translate: -50% 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow:
+    0 0 3px #020812,
+    0 0 8px #020812;
 }
 .satellite svg {
   position: absolute;
@@ -775,7 +797,7 @@ dialog a {
   justify-content: flex-end;
   gap: 8px;
 }
-.controls .share-actions button {
+:is(.controls, .moments) .share-actions button {
   width: auto;
   height: 36px;
   padding: 0 14px;
@@ -783,13 +805,98 @@ dialog a {
   border-radius: 999px;
   background: #ffffff0d;
 }
-.controls .share-actions button:last-child {
+:is(.controls, .moments) .share-actions button:last-child {
   color: #04101c;
   background: var(--ice);
   border-color: var(--ice);
 }
 .share-panel .share-status:empty {
   display: none;
+}
+.observer-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 4px 6px 2px;
+  width: min(290px, 100vw - 110px);
+}
+.popover-panel:has(.observer-panel) {
+  width: auto;
+  /* The button ends 77px below the middle of the screen. */
+  max-height: calc(50dvh + 69px);
+  overflow-y: auto;
+}
+.observer-panel .share-actions {
+  align-self: end;
+}
+.observer-panel > :not(.observer-field, .share-actions) {
+  grid-column: 1 / -1;
+}
+.observer-panel p {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #8fa3b8;
+}
+.observer-field label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #e8eef6;
+}
+.observer-field label span {
+  font-weight: 400;
+  color: #8fa3b8;
+}
+.observer-field input {
+  width: 100%;
+  padding: 7px 10px;
+  font:
+    16px/1.3 'Instrument Sans Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #e8eef6;
+  background: #ffffff0a;
+  border: 1px solid #ffffff59;
+  border-radius: 10px;
+}
+.observer-field input:focus-visible {
+  outline-offset: 1px;
+}
+.observer-field input[aria-invalid='true'] {
+  border-color: #f3c98b;
+}
+.observer-field .error {
+  margin-top: 4px;
+  color: #f3c98b;
+}
+.observer-status:empty {
+  display: none;
+}
+.sighting {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ffffff1a;
+}
+.sighting .where {
+  font-size: 14px;
+  font-weight: 500;
+  color: #e8eef6;
+}
+.sighting dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.sighting dt {
+  font-size: 12px;
+  color: #8fa3b8;
+}
+.sighting dd {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 .orbit-facts {
   display: flex;
@@ -881,7 +988,176 @@ dialog a {
 .visit:hover svg {
   translate: 3px 0;
 }
-/* The station can pass behind the text. */
+/* The heading stays while the list below it scrolls. */
+.readout:has(.moments) {
+  top: calc(5vh + 92px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* Clear of the time panel in the middle. */
+  width: min(330px, 50vw - 292px - var(--pad));
+  pointer-events: none;
+}
+.moments {
+  min-height: 0;
+  margin-top: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+  pointer-events: auto;
+  font:
+    14px/1.45 'Instrument Sans Variable',
+    sans-serif;
+  color: #dbe7f3;
+}
+.moments .observer-panel {
+  width: auto;
+  margin-top: 12px;
+  padding: 0 4px 4px;
+}
+.moments .provenance {
+  max-width: none;
+}
+.pass-order {
+  display: flex;
+  gap: 18px;
+}
+.pass-order button,
+.pass-close {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 36px;
+  font-weight: 600;
+  color: #a9bacb;
+  border-radius: 3px;
+}
+.pass-order button:hover,
+.pass-close:hover {
+  color: white;
+  background: none;
+}
+.pass-order button[aria-pressed='true'] {
+  color: white;
+  text-decoration: underline;
+  text-decoration-color: var(--ice);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.moments :is(button, a):focus-visible {
+  outline-offset: -2px;
+}
+.pass-list button {
+  display: grid;
+  grid-template-columns: 6.9em 1fr;
+  column-gap: 10px;
+  place-items: baseline start;
+  width: 100%;
+  height: auto;
+  padding: 8px 4px;
+  text-align: left;
+  color: #dbe7f3;
+  border-top: 1px solid #ffffff1a;
+  border-radius: 0;
+}
+.pass-list strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: white;
+}
+.pass-list .moon-note {
+  grid-column: 2;
+  color: #a9bacb;
+}
+.pass-list .moon-note.near {
+  color: #ffe1a8;
+}
+.pass-detail {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 8px 16px;
+  align-items: center;
+}
+.pass-detail > :not(.sky-chart, .pass-points) {
+  grid-column: 1 / -1;
+}
+.sky-chart {
+  width: 100%;
+  overflow: visible;
+}
+.sky-chart .horizon {
+  fill: #08121fb3;
+  stroke: #ffffff73;
+}
+.sky-chart .ring {
+  fill: none;
+  stroke: #ffffff26;
+}
+.sky-chart .path {
+  fill: none;
+  stroke: #ffe1a8;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.sky-chart .iss {
+  fill: #ffe1a8;
+  stroke: #04101c;
+  stroke-width: 2;
+}
+.sky-chart .moon {
+  fill: #e8eef6;
+}
+.sky-chart text {
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #a9bacb;
+}
+.pass-points time {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: white;
+}
+.pass-points li + li {
+  margin-top: 6px;
+}
+.moments .replay {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  width: auto;
+  height: 38px;
+  padding: 0 16px 0 12px;
+  font-weight: 600;
+  color: #04101c;
+  background: var(--ice);
+  border-radius: 999px;
+}
+.moments .replay:focus-visible {
+  outline-offset: -4px;
+  outline-color: #04101c;
+}
+.moments button svg {
+  width: 17px;
+}
+@media (min-width: 1181px) and (min-height: 860px) {
+  .pass-detail {
+    grid-template-columns: 1fr;
+  }
+  .sky-chart {
+    width: 230px;
+    margin: 6px 0;
+  }
+}
+/* The station and Earth can pass behind the text. */
+.module:has(.moments):before,
 .module:has(.close-up):before {
   content: '';
   position: absolute;
@@ -1311,6 +1587,9 @@ time.simulated {
   .readout {
     bottom: calc(3vh + 230px);
   }
+  .readout:has(.moments) {
+    width: 330px;
+  }
 }
 @media (min-width: 761px) and (max-height: 640px) {
   .home .globe {
@@ -1466,6 +1745,31 @@ time.simulated {
   .readout:has(.close-up) {
     width: auto;
   }
+  .readout:has(.moments) {
+    top: 90px;
+    display: block;
+    width: auto;
+  }
+  /* Between the buttons and the time panel. Pinching still zooms. */
+  .module:has(.moments) .controls > button:nth-of-type(-n + 2) {
+    display: none;
+  }
+  .moments {
+    position: fixed;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: 88px;
+    max-height: calc(58dvh - 163px);
+    margin: 0;
+    padding: 6px 14px 10px;
+    background: linear-gradient(180deg, #0c1828f0, #070d17f5);
+    border: 1px solid #ffffff1c;
+    border-radius: 16px;
+  }
+  .module:has(> .timebar.open) .moments {
+    display: none;
+  }
+  .module:has(.moments):before,
   .module:has(.close-up):before {
     inset: auto 0 0;
     width: auto;
@@ -1669,6 +1973,12 @@ time.simulated {
   }
 }
 @media (max-width: 760px) {
+  .popover-panel:has(.observer-panel) {
+    top: 50%;
+    bottom: auto;
+    max-height: calc(100dvh - 16px);
+    transform: translateY(-50%);
+  }
   .controls {
     transition: top 0.25s;
   }
@@ -1703,6 +2013,19 @@ time.simulated {
   }
   .module:has(.close-up):before {
     height: 46%;
+  }
+}
+@media (min-width: 761px) and (max-height: 700px) {
+  /* The panel can reach up to the header. */
+  .viewer:has(.observer-panel) header {
+    z-index: 0;
+  }
+}
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 521px) {
+  /* The time panel stands on the left here, so there is room below. */
+  .popover-panel:has(.observer-panel) {
+    bottom: -54px;
+    max-height: calc(50dvh + 123px);
   }
 }
 @media (min-width: 761px) and (max-height: 800px) {
@@ -1784,6 +2107,22 @@ time.simulated {
   .readout:has(.close-up) {
     width: 320px;
   }
+  .readout:has(.moments) {
+    display: flex;
+    justify-content: flex-start;
+    width: 300px;
+    bottom: 28px;
+  }
+  .module .moments {
+    position: static;
+    display: block;
+    max-height: none;
+    margin-top: 4px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
   .readout h1,
   .readout:has(.close-up) h1 {
     margin-bottom: 2px;
@@ -1800,6 +2139,13 @@ time.simulated {
   .controls .popover > button {
     width: 40px;
     height: 40px;
+  }
+  /* The button ends 84px below the middle. The panel ends 8px above the screen's edge. */
+  .popover-panel:has(.observer-panel) {
+    top: auto;
+    bottom: calc(92px - 50dvh);
+    max-height: calc(100dvh - 16px);
+    transform: none;
   }
   /* Earth has more buttons than fit below the header. Pinching and scrolling still zoom. */
   .controls:has(> .popover ~ .popover ~ .popover) > button:nth-of-type(-n + 2) {
@@ -1956,6 +2302,9 @@ time.simulated {
   }
 }
 @media (max-width: 350px) {
+  .observer-panel .share-actions {
+    grid-column: 1 / -1;
+  }
   .place-details:has(.photo) {
     grid-template-columns: 72px minmax(0, 1fr);
   }
