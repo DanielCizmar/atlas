@@ -1312,29 +1312,6 @@ time.simulated {
     bottom: calc(3vh + 230px);
   }
 }
-@media (min-width: 761px) and (max-height: 520px) {
-  .timebar {
-    padding: 10px 14px 8px;
-  }
-  .when .day,
-  .speed legend {
-    display: none;
-  }
-  .clock-face {
-    font-size: 24px;
-  }
-  .ruler {
-    height: 30px;
-    margin: 8px 0 4px;
-  }
-  .readout {
-    bottom: auto;
-    top: 104px;
-  }
-  .readout h1 {
-    font-size: 28px;
-  }
-}
 @media (min-width: 761px) and (max-height: 640px) {
   .home .globe {
     height: 100dvh;
@@ -1441,7 +1418,7 @@ time.simulated {
   .timebar {
     left: var(--pad);
     right: var(--pad);
-    bottom: calc(3vh + 52px);
+    bottom: 30px;
     width: auto;
     padding: 12px 14px 8px;
   }
@@ -1454,7 +1431,7 @@ time.simulated {
     position: fixed;
     left: var(--pad);
     right: var(--pad);
-    bottom: calc(3vh + 117px);
+    bottom: 88px;
   }
   .orbit-facts {
     margin-top: 0;
@@ -1492,7 +1469,7 @@ time.simulated {
   .module:has(.close-up):before {
     inset: auto 0 0;
     width: auto;
-    height: 52%;
+    height: 42%;
     background: linear-gradient(to top, #020812eb 60%, transparent);
   }
   .module:has(> .timebar.open) .visit {
@@ -1523,26 +1500,9 @@ time.simulated {
   }
   .place-details:has(.photo) {
     display: grid;
-    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
     column-gap: 14px;
     align-items: start;
-  }
-  .photo {
-    margin-top: 3px;
-  }
-  .photo > button {
-    width: 100%;
-  }
-  .photo:not(.upright) > button {
-    aspect-ratio: 1;
-  }
-  /* The large picture shows the credit. */
-  .photo figcaption {
-    display: none;
-  }
-  .place-details .night {
-    grid-column: 1 / -1;
-    margin-top: 4px;
   }
   .module:has(> .timebar.open) .close-up {
     display: none;
@@ -1561,7 +1521,7 @@ time.simulated {
     display: none;
   }
   .module:has(> .timebar.open) .orbit-notes {
-    bottom: calc(3vh + 296px);
+    bottom: 274px;
   }
   /* The open time panel pushes notices over the globe. */
   .module:has(> .timebar.open) .orbit-notes .notice {
@@ -1599,17 +1559,40 @@ time.simulated {
     height: 34px;
     margin: 10px 0 4px;
   }
-  .readout {
-    top: calc(5vh + 104px);
-    bottom: auto;
+  .back {
+    top: 62px;
   }
-  footer {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: 6px;
+  .readout {
+    top: 90px;
+    bottom: auto;
   }
 }
 @media (max-width: 760px), (max-height: 520px) {
+  /* One line at the very bottom. The hint stays only where it fits beside the credits. */
+  footer {
+    bottom: 8px;
+    flex-wrap: wrap;
+    gap: 14px 12px;
+    height: 16px;
+    overflow: clip;
+    overflow-clip-margin: 6px;
+    font-size: 10px;
+  }
+  /* A small square picture. The large one is whole and shows the credit. */
+  .photo {
+    margin-top: 3px;
+  }
+  .photo > button {
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .photo figcaption {
+    display: none;
+  }
+  .place-details .night {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+  }
   .timebar .expand {
     display: grid;
     flex: none;
@@ -1625,8 +1608,8 @@ time.simulated {
     rotate: 180deg;
   }
   .timebar:not(.open) {
-    padding: 8px 8px 8px 12px;
-    border-radius: 18px;
+    padding: 4px 6px;
+    border-radius: 16px;
   }
   .timebar:not(.open) :is(.speed, .ruler, .time-foot) {
     display: none;
@@ -1649,8 +1632,9 @@ time.simulated {
   .timebar:not(.open) .time-head {
     flex-wrap: nowrap;
   }
-  .timebar:not(.open) .when button {
-    max-width: calc(100% + 16px);
+  .timebar .when button {
+    place-items: normal stretch;
+    width: calc(100% + 16px);
   }
   .timebar:not(.open) .play {
     width: 40px;
@@ -1690,34 +1674,23 @@ time.simulated {
   }
   /* Centre the buttons above the open time panel, which is up to 240px tall. */
   section:has(> .timebar.open) .controls {
-    top: min(42%, 97dvh - 412px);
+    top: min(42%, 100dvh - 390px);
   }
 }
-@media (max-width: 760px) and (max-height: 610px) {
+@media (max-width: 760px) and (min-height: 521px) and (max-height: 610px) {
+  /* Room for one paragraph below the station. */
+  .story p:has(+ p) {
+    display: none;
+  }
+  .story {
+    min-height: 80px;
+  }
   /* Too short for five buttons above the open panel. Pinching still zooms. */
   section:has(> .timebar.open) .controls {
-    top: min(42%, 97dvh - 366px);
+    top: min(42%, 100dvh - 344px);
   }
   section:has(> .timebar.open) .controls > button:nth-of-type(-n + 2) {
     display: none;
-  }
-}
-@media (max-width: 760px) and (max-height: 520px) {
-  /* Phones on their side: the buttons keep their own column. */
-  .timebar {
-    right: 68px;
-  }
-  .controls,
-  section:has(> .timebar.open) .controls {
-    top: 54%;
-  }
-  section:has(> .timebar.open) .controls > button:nth-of-type(-n + 2) {
-    display: grid;
-  }
-}
-@media (min-width: 761px) and (max-height: 520px) {
-  .timebar:not(.open) {
-    width: 280px;
   }
 }
 @media (max-width: 760px) and (min-height: 521px) and (max-height: 700px) {
@@ -1729,7 +1702,7 @@ time.simulated {
     top: 38%;
   }
   .module:has(.close-up):before {
-    height: 60%;
+    height: 46%;
   }
 }
 @media (min-width: 761px) and (max-height: 800px) {
@@ -1747,65 +1720,209 @@ time.simulated {
     width: min(520px, 100vw - 2 * var(--pad) - 316px);
   }
 }
+/* Phones on their side: text on the left, buttons on the right and the clock beside the tools at
+   the top, which leaves the full height for the globe. */
 @media (max-height: 520px) {
+  .home {
+    min-height: 280px;
+  }
+  .home .menu {
+    top: 54%;
+    right: 6vw;
+    left: auto;
+    width: 40vw;
+    transform: translateY(-50%);
+  }
+  .home .menu h1 {
+    margin-bottom: 10px;
+    font-size: 32px;
+  }
+  .home .row {
+    height: 48px;
+    font-size: 16px;
+  }
+  .viewer header {
+    top: 4px;
+    pointer-events: none;
+  }
+  .viewer header > * {
+    pointer-events: auto;
+  }
+  /* An open menu can reach up to the header. */
+  .viewer:has(.popover-panel) header {
+    z-index: 0;
+  }
+  .viewer .brand {
+    gap: 8px;
+    font-size: 16px;
+  }
+  .viewer .brand img {
+    width: 30px;
+  }
+  .viewer .tools {
+    gap: 0;
+  }
+  .viewer .tools button {
+    width: 36px;
+  }
+  /* The time panel stands in its place. */
+  .viewer .tools time {
+    display: none;
+  }
+  .viewer:has(.close-up) .hint {
+    display: none;
+  }
+  .back {
+    top: 50px;
+  }
+  .readout,
+  .readout:has(.close-up) {
+    top: 74px;
+    bottom: auto;
+    width: 220px;
+  }
+  .readout:has(.close-up) {
+    width: 320px;
+  }
+  .readout h1,
+  .readout:has(.close-up) h1 {
+    margin-bottom: 2px;
+    font-size: 22px;
+    line-height: 1.1;
+  }
+  .controls,
+  section:has(> .timebar.open) .controls {
+    top: calc(50% + 18px);
+    right: 12px;
+    gap: 6px;
+  }
+  .controls > button,
+  .controls .popover > button {
+    width: 40px;
+    height: 40px;
+  }
   /* Earth has more buttons than fit below the header. Pinching and scrolling still zoom. */
   .controls:has(> .popover ~ .popover ~ .popover) > button:nth-of-type(-n + 2) {
     display: none;
   }
-  /* The text about a place reaches down to the footer. */
-  .viewer:has(.place-details) .hint {
+
+  .timebar,
+  .module:has(.close-up) .timebar {
+    top: 4px;
+    right: calc(var(--pad) + 80px);
+    bottom: auto;
+    left: auto;
+    translate: none;
+    width: clamp(250px, 100vw - 2 * var(--pad) - 352px, 330px);
+    padding: 8px 12px 6px;
+  }
+  .module .timebar:not(.open) {
+    width: auto;
+    padding: 1px 4px;
+  }
+  .timebar:not(.open) .day {
     display: none;
   }
-  /* Phones on their side: the facts keep the left column, beside the time panel. */
-  .readout:has(.close-up) {
-    top: calc(5vh + 84px);
-    bottom: auto;
-    width: 300px;
+  .timebar .time-head {
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  .readout:has(.close-up) h1 {
-    font-size: 22px;
+  .timebar .clock-face {
+    font-size: 20px;
   }
-  .readout:has(.close-up) .orbit-notes {
+  /* It opens downwards here. */
+  .expand svg {
+    rotate: 180deg;
+  }
+  .open .expand svg {
+    rotate: 0deg;
+  }
+  .speed {
+    width: 100%;
+  }
+  .speed legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .speed .options {
+    width: auto;
+    justify-content: space-between;
+  }
+  .speed span {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .ruler {
+    height: 32px;
+    margin: 8px 0 4px;
+  }
+
+  .orbit-notes,
+  .module:has(> .timebar.open) .orbit-notes {
     position: static;
   }
+  .orbit-legend {
+    position: static;
+    margin-top: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .orbit-facts {
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .orbit-facts > div {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+  .orbit-facts dd {
+    min-width: 0;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .visit,
+  .module:has(> .timebar.open) .visit {
+    position: static;
+    display: inline-flex;
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+  .provenance,
+  .readout .notice {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  /* Room for one of them. */
+  .orbit-notes:has(.notice) .provenance {
+    display: none;
+  }
+
   .module:has(.close-up):before {
     inset: 0 auto 0 0;
     width: min(560px, 60vw);
     height: auto;
     background: linear-gradient(to right, #020812d9 45%, transparent);
   }
-  .close-up,
-  .module:has(> .timebar.open) .close-up {
-    display: block;
+  .close-up {
+    max-height: calc(100dvh - 148px);
+    overflow-y: auto;
     font-size: 14px;
-    line-height: 1.4;
+    line-height: 1.35;
+    scrollbar-width: none;
   }
   .module .place-details:has(.photo) {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    column-gap: 14px;
+    grid-template-columns: 76px minmax(0, 1fr);
+    column-gap: 12px;
     align-items: start;
-  }
-  .photo {
-    margin-top: 3px;
-  }
-  .photo > button {
-    width: 100%;
-  }
-  .photo:not(.upright) > button {
-    aspect-ratio: 1;
-  }
-  /* The large picture shows the credit. */
-  .photo figcaption {
-    display: none;
-  }
-  .place-details .night {
-    grid-column: 1 / -1;
-    margin-top: 4px;
   }
   .story {
     min-height: 100px;
-    margin-top: 8px;
+    margin-top: 4px;
   }
   .story p:has(+ p) {
     display: none;
@@ -1822,11 +1939,14 @@ time.simulated {
     scrollbar-width: none;
   }
   .station-parts button {
-    height: 44px;
-    line-height: 44px;
+    height: 40px;
+    line-height: 40px;
   }
-  .module:has(.close-up) .timebar {
-    left: calc(var(--pad) + 316px);
+}
+@media (max-width: 820px) and (max-height: 520px) {
+  /* The open time panel needs the room beside the title. */
+  .module:has(> .timebar.open) .close-up {
+    display: none;
   }
 }
 /* Small screens keep this room for the text. About says the same. */
@@ -1847,7 +1967,7 @@ time.simulated {
     letter-spacing: -0.02em;
   }
   section:has(> .timebar.open) .controls {
-    top: min(42%, 97dvh - 424px);
+    top: min(42%, 100dvh - 402px);
   }
   .speed legend {
     position: absolute;

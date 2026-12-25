@@ -19,7 +19,7 @@ describe('close-up framing', () => {
 
   it('steps back on small screens until the object fits', () => {
     expect(frameCloseUp(wide, screen(390, 844), pitch, 480_000).range).toBeGreaterThan(700_000)
-    expect(frameCloseUp(tall, screen(844, 390), pitch, 480_000).range).toBeGreaterThan(550_000)
+    expect(frameCloseUp(tall, screen(844, 390), pitch, 480_000).range).toBeGreaterThan(500_000)
   })
 
   it('moves the object away from the text and the time panel', () => {
@@ -30,5 +30,9 @@ describe('close-up framing', () => {
     // Only the buttons stand beside it there.
     expect(phone.right).toBeLessThan(0)
     expect(phone.up).toBeGreaterThan(0)
+    // On its side only the header above it.
+    const turned = frameCloseUp(flat, screen(740, 300), pitch, 480_000)
+    expect(turned.right).toBeGreaterThan(0)
+    expect(turned.up).toBeLessThan(0)
   })
 })

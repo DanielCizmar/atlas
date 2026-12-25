@@ -7,12 +7,24 @@ export interface Extent {
 /** The part of a screen that text and controls leave free, in pixels from its edges. */
 function freeArea(width: number, height: number) {
   // The same limits as in the styles: narrow screens stack the text below the object, others keep
-  // it in a column on the left.
-  const stacked = width <= 760 && height > 520
-  const [left, right, top, bottom] = stacked
-    ? [10, 55, 195, 300]
-    : [305 + width * 0.045, 110, Math.min(80, height * 0.18), Math.min(225, height * 0.29)]
+  // it in a column on the left. Phones on their side have nothing below it.
+  const column = 305 + width * 0.045
+  const [left, right, top, bottom] =
+    height <= 520
+      ? [column + 25, 60, 54, 12]
+      : width <= 760
+        ? [10, 55, 150, 235]
+        : [column, 110, Math.min(80, height * 0.18), Math.min(225, height * 0.29)]
   return { left, top, width: width - left - right, height: height - top - bottom }
+}
+
+/** The way from the middle of a screen to the middle of its free part, in pixels. */
+export function freeMiddle(width: number, height: number) {
+  const free = freeArea(width, height)
+  return {
+    right: free.left + free.width / 2 - width / 2,
+    up: height / 2 - free.top - free.height / 2,
+  }
 }
 
 /**
@@ -31,9 +43,10 @@ export function frameCloseUp(
   const seen = height * Math.cos(pitch) + width * Math.abs(Math.sin(pitch))
   // The front is closer than the middle and looks larger, so a tenth is added.
   const fit = 1.1 * screen.focal * Math.max(width / free.width, seen / free.height)
+  const { right, up } = freeMiddle(screen.width, screen.height)
   return {
     range: Math.max(nearest, fit),
-    right: (free.left + free.width / 2 - screen.width / 2) / screen.focal,
-    up: (screen.height / 2 - free.top - free.height / 2) / screen.focal,
+    right: right / screen.focal,
+    up: up / screen.focal,
   }
 }

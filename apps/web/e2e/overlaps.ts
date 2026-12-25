@@ -4,7 +4,9 @@ import type { Page } from '@playwright/test'
 export const phones = [
   [390, 664],
   [360, 640],
+  [360, 560],
   [320, 640],
+  [740, 300],
   [740, 360],
   [844, 390],
 ] as const

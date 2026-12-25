@@ -11,6 +11,7 @@ import {
   type Scene,
 } from 'cesium'
 import { sunDirection } from '../../domain/astronomy/sun'
+import { freeMiddle } from '../../domain/framing/closeUp'
 import type { Elements } from '../../domain/orbit/elements'
 import { stateAt } from '../../domain/orbit/orbit'
 import { stationParts, type PartId } from './stationParts'
@@ -158,15 +159,18 @@ export function createStationView(
     camera.lookAtTransform(frame, new HeadingPitchRange(heading, pitch, range))
     Cartesian3.clone(camera.position, placed)
     const { clientWidth: w, clientHeight: h } = container
-    const narrow = w <= 760 && h > w
-    camera.lookDown((aside * h * (narrow ? 0.11 : 0.09)) / options.focalLength())
-    if (!narrow) camera.lookLeft((aside * w * 0.07) / options.focalLength())
+    const phone = w <= 760 || h <= 520
+    const { right, up } = phone ? freeMiddle(w, h) : { right: w * 0.07, up: h * 0.09 }
+    camera.lookDown((aside * up) / options.focalLength())
+    camera.lookLeft((aside * right) / options.focalLength())
   }
 
   /** Fits the 109 m span, which the angled view shortens a little. */
   function resting(): Pose {
     const { clientWidth: w, clientHeight: h } = container
-    const range = (100 * options.focalLength()) / (0.7 * Math.min(w, h * 1.3))
+    // Phones on their side show it between the text and the buttons.
+    const share = h <= 520 ? 0.6 : 0.7
+    const range = (100 * options.focalLength()) / (share * Math.min(w, h * 1.3))
     return { heading: restingHeading, pitch: restingPitch, range }
   }
 

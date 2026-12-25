@@ -66,6 +66,8 @@ export async function createGlobe(
   onError: () => void,
 ) {
   const mobile = window.matchMedia('(max-width: 760px)')
+  /** The menu stands below the globe instead of beside it. */
+  const stacked = window.matchMedia('(max-width: 760px) and (min-height: 521px)')
   // Avoid allocating two extra GPU textures on small or memory-limited devices.
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   const highDetail = !mobile.matches && (memory === undefined || memory > 4)
@@ -329,8 +331,8 @@ export async function createGlobe(
 
   function layout(pixels: number, previewRadius: number) {
     const { clientWidth: w, clientHeight: h } = container
-    const x = mobile.matches ? 0 : w * 0.52 - previewRadius - w / 2
-    const y = mobile.matches ? Math.min(h * 0.285, w * 0.68) - previewRadius - h / 2 : 0
+    const x = stacked.matches ? 0 : w * 0.52 - previewRadius - w / 2
+    const y = stacked.matches ? Math.min(h * 0.285, w * 0.68) - previewRadius - h / 2 : 0
     // Fractional CSS translations blur fine detail on the stationary globe.
     const align = (v: number) =>
       cover === 1 ? Math.round(v * window.devicePixelRatio) / window.devicePixelRatio : v * cover
@@ -357,7 +359,7 @@ export async function createGlobe(
     countries.setActive(false)
     const { clientWidth: w, clientHeight: h } = container
     if (!w || !h) return
-    const previewRadius = mobile.matches
+    const previewRadius = stacked.matches
       ? Math.min(w * 0.71, h * 0.46)
       : Math.min(w * 0.49, h * 0.73)
     const shared = preview ? undefined : target
@@ -370,8 +372,8 @@ export async function createGlobe(
     // A followed satellite keeps moving during the flight, so its end is looked up every frame.
     const moving = !preview && !shared && Boolean(onRelease || closeUp)
     let end = (moving && orbit.position()) || {
-      longitude: shared?.longitude ?? (preview ? (mobile.matches ? 12 : -13) : 28),
-      latitude: shared?.latitude ?? (preview ? (mobile.matches ? 60 : 39) : 27),
+      longitude: shared?.longitude ?? (preview ? (stacked.matches ? 12 : -13) : 28),
+      latitude: shared?.latitude ?? (preview ? (stacked.matches ? 60 : 39) : 27),
     }
     const chase = moving && Boolean(orbit.position())
     const start = camera.positionCartographic

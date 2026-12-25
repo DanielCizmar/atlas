@@ -234,4 +234,15 @@ test('keeps the notes between the globe and the time panel on phones', async ({
     expect(notes.y).toBeGreaterThan(height / 2 + width * 0.37)
     expect(notes.y + notes.height).toBeLessThanOrEqual(bar.y)
   }
+  // On its side nothing covers anything else and the clock leaves the height to the globe.
+  await page.setViewportSize({ width: 740, height: 300 })
+  const boxes = await page
+    .locator('.back, .readout h1, .orbit-legend, .orbit-facts, .visit, .orbit-notes .provenance')
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON() as DOMRect))
+  boxes.sort((a, b) => a.top - b.top)
+  expect(boxes).toHaveLength(6)
+  for (const [i, box] of boxes.entries())
+    expect(box.bottom).toBeLessThanOrEqual(boxes[i + 1]?.top ?? 276)
+  const clock = (await page.getByRole('group', { name: 'Simulation time' }).boundingBox())!
+  expect(clock.y + clock.height).toBeLessThan(52)
 })
