@@ -1,4 +1,5 @@
 import { moonAt } from '../astronomy/moon'
+import { sunDirection } from '../astronomy/sun'
 import { sightingOf, type Observer, type Sighting } from '../coordinates/observer'
 import type { Elements } from '../orbit/elements'
 import { stateAt, USABLE_MS } from '../orbit/orbit'
@@ -21,6 +22,15 @@ export interface MoonApproach {
   readonly kind: 'possible-transit' | 'close' | 'apart'
 }
 
+/** The part of a pass that can be seen with the naked eye in a clear sky. */
+export interface VisibleSpan {
+  /** UTC milliseconds. */
+  readonly start: number
+  readonly end: number
+  /** Highest point while visible. */
+  readonly highest: { readonly utc: number; readonly azimuth: number; readonly elevation: number }
+}
+
 /** One crossing of the sky above an observer's horizon. Geometric, like every sighting. */
 export interface Pass {
   /** Epoch of the elements behind the prediction, UTC milliseconds. */
@@ -34,6 +44,8 @@ export interface Pass {
   readonly uncertainty: number
   /** Missing when the Moon is below the horizon for the whole pass. */
   readonly moon?: MoonApproach
+  /** Null when the satellite is too low, in Earth's shadow or in a bright sky all the time. */
+  readonly visible: VisibleSpan | null
 }
 
 /** Closer than this, about ten widths of the Moon, counts as a close approach. */
@@ -160,12 +172,86 @@ export function findPasses(
           duration: set.utc - rise.utc,
           uncertainty: timeError(peak - elements.epoch),
           ...(moon && { moon }),
+          visible: visibleSpan(elements, observer, rise, culmination, set),
         })
       }
     }
     ;[before, at] = [at, after]
   }
   return passes
+}
+
+/** Degrees above the horizon from which a satellite clears haze and most obstacles. */
+const VISIBLE_ELEVATION = 10
+/** The end of civil twilight, degrees. Around then a satellite as bright as the ISS stands out. */
+const DARK_SUN_ELEVATION = -6
+const EQUATOR_KM = 6378.137
+/** Stretches Earth's polar axis so that the WGS84 ellipsoid becomes a sphere. */
+const STRETCH = 1 / (1 - 1 / 298.257223563)
+const AU_KM = 149_597_870.7
+
+type Vector = readonly [x: number, y: number, z: number]
+
+/**
+ * Whether the centre of the Sun is above the edge of Earth, seen from Earth-fixed kilometres.
+ * Earth's shadow is a cylinder behind the WGS84 ellipsoid. Its wall runs through the penumbra,
+ * which the ISS crosses in about 10 s, so the light fades around this instant rather than at it.
+ * Refraction in the atmosphere is left out.
+ */
+function isSunlit([x, y, z]: Vector, sun: Vector) {
+  const s = [sun[0], sun[1], sun[2] * STRETCH] as const
+  const height = z * STRETCH
+  const along = (x * s[0] + y * s[1] + height * s[2]) / Math.hypot(...s)
+  return along > 0 || x * x + y * y + height * height - along * along > EQUATOR_KM ** 2
+}
+
+/** The visible part with the highest point. Parts shorter than 10 s can be missed. */
+function visibleSpan(
+  elements: Elements,
+  observer: Observer,
+  rise: PassPoint,
+  culmination: PassPoint,
+  set: PassPoint,
+): VisibleSpan | null {
+  if (culmination.elevation < VISIBLE_ELEVATION) return null
+  const visible = (utc: number) => {
+    const position = stateAt(elements, utc)?.position
+    if (!position || sightingOf(observer, position).elevation < VISIBLE_ELEVATION) return false
+    const sun = sunDirection(utc)
+    if (!isSunlit(position, sun)) return false
+    const far = [sun[0] * AU_KM, sun[1] * AU_KM, sun[2] * AU_KM] as const
+    return sightingOf(observer, far).elevation <= DARK_SUN_ELEVATION
+  }
+  /** Closes in on the edge between a visible and a hidden instant, to half a second. */
+  const edge = (seen: number, hidden: number) => {
+    while (Math.abs(hidden - seen) > 500) {
+      const middle = (seen + hidden) / 2
+      if (visible(middle)) seen = middle
+      else hidden = middle
+    }
+    return seen
+  }
+  const times = [culmination.utc]
+  for (let utc = rise.utc; utc < set.utc; utc += 10_000) times.push(utc)
+  times.push(set.utc)
+  times.sort((a, b) => a - b)
+
+  let best: VisibleSpan | null = null
+  let start: number | undefined
+  // The satellite is at the horizon at both ends, so every part has a hidden instant on each side.
+  for (const [i, utc] of times.entries()) {
+    const seen = visible(utc)
+    if (seen) start ??= edge(utc, times[i - 1] ?? utc)
+    if (seen || start === undefined) continue
+    const end = edge(times[i - 1]!, utc)
+    // Elevation only climbs before the culmination and only falls after it.
+    const top = Math.min(end, Math.max(start, culmination.utc))
+    const { azimuth, elevation } = sightingOf(observer, stateAt(elements, top)!.position)
+    if (!best || elevation > best.highest.elevation)
+      best = { start, end, highest: { utc: top, azimuth, elevation } }
+    start = undefined
+  }
+  return best
 }
 
 function approach(

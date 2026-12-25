@@ -5,7 +5,7 @@ export function createObserverLayer(container: HTMLElement, scene: Scene) {
   const overlay = document.createElement('div')
   overlay.className = 'observer-overlay'
   overlay.hidden = true
-  overlay.innerHTML = '<span class="observer-mark"><span>Observer</span></span>'
+  overlay.innerHTML = '<span class="observer-mark"><span>Your place</span></span>'
   const mark = overlay.firstElementChild as HTMLElement
   container.append(overlay)
 

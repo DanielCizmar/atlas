@@ -18,7 +18,7 @@ export function App() {
   const { pathname } = useLocation()
   const closeUp = pathname === '/orbital/iss'
   const orbital = pathname === '/orbital' || closeUp
-  const moments = pathname === '/moments'
+  const moments = pathname === '/orbital/moments'
   const director = pathname === '/director'
   /** Modules that show the ISS above the globe. */
   const withStation = orbital || moments || director
@@ -98,11 +98,12 @@ export function App() {
           }
         />
         <Route
-          path="/moments"
+          path="/orbital/moments"
           element={
             <MomentsControls globe={globe} station={station} failed={failed} onRetry={retry} />
           }
         />
+        <Route path="/moments" element={<Navigate to="/orbital/moments" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <footer>

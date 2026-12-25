@@ -1,9 +1,10 @@
 import { moonPhase } from '../astronomy/moon'
 import { MAX_UTC, MIN_UTC } from '../time/clock'
 import type { Pass } from './passes'
+import type { SkyEvent } from './skyEvents'
 
 export type CalendarEvent =
-  | { readonly kind: 'full-moon'; readonly start: number; readonly end: number }
+  | SkyEvent
   | { readonly kind: 'pass'; readonly start: number; readonly end: number; readonly pass: Pass }
 
 const day = 86_400_000
@@ -32,12 +33,12 @@ export function fullMoons(from: number, to: number): number[] {
   return found
 }
 
-/** Passes and full Moons in one list, in the order in which they start. */
-export function mergeEvents(passes: readonly Pass[], moons: readonly number[]): CalendarEvent[] {
+/** Passes and events in the sky in one list, in the order in which they start. */
+export function mergeEvents(passes: readonly Pass[], sky: readonly SkyEvent[]): CalendarEvent[] {
   return [
     ...passes.map(
       (pass) => ({ kind: 'pass', start: pass.rise.utc, end: pass.set.utc, pass }) as const,
     ),
-    ...moons.map((utc) => ({ kind: 'full-moon', start: utc, end: utc }) as const),
+    ...sky,
   ].sort((a, b) => a.start - b.start)
 }

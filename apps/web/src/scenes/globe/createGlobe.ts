@@ -626,6 +626,18 @@ export async function createGlobe(
     const { left, top } = widget.canvas.getBoundingClientRect()
     return places.at(event.clientX - left, event.clientY - top)
   }
+  let onPick: ((at: { latitude: number; longitude: number }) => void) | undefined
+  function pick(event: PointerEvent) {
+    if (!onPick || preview || stopAnimation) return
+    const { left, top } = widget.canvas.getBoundingClientRect()
+    const at = camera.pickEllipsoid(new Cartesian2(event.clientX - left, event.clientY - top))
+    if (!at) return
+    const { latitude, longitude } = scene.ellipsoid.cartesianToCartographic(at)
+    onPick({
+      latitude: CesiumMath.toDegrees(latitude),
+      longitude: CesiumMath.toDegrees(longitude),
+    })
+  }
   let press: { x: number; y: number } | undefined
   // The same press or turn of the wheel then moves the camera.
   for (const type of ['pointerdown', 'wheel'] as const)
@@ -644,7 +656,7 @@ export async function createGlobe(
       orbit.highlight(open)
       const under = event.buttons || event.pointerType === 'touch' ? undefined : placeAt(event)
       places.hint(under ?? null)
-      widget.canvas.style.cursor = open || under ? 'pointer' : ''
+      widget.canvas.style.cursor = open || under ? 'pointer' : onPick ? 'crosshair' : ''
       if (!press || !event.buttons || !controls.enableInputs) return
       if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5) return
       press = undefined
@@ -661,6 +673,7 @@ export async function createGlobe(
       if (press && isSatelliteAt(event)) onSatellite?.()
       const under = press && placeAt(event)
       if (under) onPlace?.(under)
+      if (press) pick(event)
       press = undefined
     },
     { signal: input.signal },
@@ -809,6 +822,11 @@ export async function createGlobe(
       if (listener) return
       orbit.highlight(false)
       widget.canvas.style.cursor = ''
+    },
+    /** Calls back with the spot on Earth that is clicked or tapped. */
+    onPick(listener?: (at: { latitude: number; longitude: number }) => void) {
+      onPick = listener
+      if (!listener) widget.canvas.style.cursor = ''
     },
     /** Which of the satellite's lines to draw. The ground track includes its clock times. */
     showLines(shown: { orbit: boolean; track: boolean }) {

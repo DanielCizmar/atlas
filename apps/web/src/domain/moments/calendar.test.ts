@@ -5,6 +5,7 @@ import iss from '../orbit/iss.fixture.json'
 import { MAX_UTC, MIN_UTC } from '../time/clock'
 import { fullMoons, mergeEvents } from './calendar'
 import { findPasses } from './passes'
+import { skyEvents } from './skyEvents'
 
 const day = 86_400_000
 const year = [Date.UTC(2026, 0, 1), Date.UTC(2027, 0, 1)] as const
@@ -42,12 +43,12 @@ describe('fullMoons', () => {
   })
 })
 
-it('merges passes and full Moons by time, also when one of them is missing', () => {
+it('merges passes and events by time, also when one of them is missing', () => {
   const elements = parseElements(iss.elements)
   const observer = { latitude: 51.4779, longitude: 0, height: 50 }
   const range = [elements.epoch, elements.epoch + 3 * day] as const
   const passes = findPasses(elements, observer, ...range)
-  const moons = fullMoons(...range)
+  const moons = skyEvents(...range).filter(({ kind }) => kind === 'full-moon')
   expect(moons).toHaveLength(1)
   const events = mergeEvents(passes, moons)
   expect(events).toHaveLength(passes.length + 1)
@@ -56,6 +57,6 @@ it('merges passes and full Moons by time, also when one of them is missing', () 
   )
   expect(events[0]!.kind).toBe('pass')
   expect(events.at(-1)!.kind).toBe('pass')
-  expect(mergeEvents([], moons)).toEqual([{ kind: 'full-moon', start: moons[0], end: moons[0] }])
+  expect(mergeEvents([], moons)).toEqual(moons)
   expect(mergeEvents([], [])).toEqual([])
 })

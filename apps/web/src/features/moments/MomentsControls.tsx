@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Play } from 'lucide-react'
 import { clock, useClock } from '../../app/clock'
-import { useObserver } from '../../app/observer'
+import { setObserver, useObserver } from '../../app/observer'
 import { moonAt } from '../../domain/astronomy/moon'
-import { fullMoons, mergeEvents, type CalendarEvent } from '../../domain/moments/calendar'
+import { mergeEvents, type CalendarEvent } from '../../domain/moments/calendar'
 import {
   countries,
   groundTrackLine,
@@ -23,15 +23,16 @@ import {
 } from '../../domain/coordinates/format'
 import type { Observer } from '../../domain/coordinates/observer'
 import { findPasses, rankByMoon, type MoonApproach, type Pass } from '../../domain/moments/passes'
+import { skyEvents, visibilityFrom, type SkyEvent } from '../../domain/moments/skyEvents'
 import type { Elements } from '../../domain/orbit/elements'
 import { describeDistance, formatEpoch } from '../../domain/orbit/format'
 import { USABLE_MS } from '../../domain/orbit/orbit'
 import type { ClockState } from '../../domain/time/clock'
 import { nearClockChange, zonedTime, type TimeZone } from '../../domain/time/zone'
 import type { Globe } from '../../scenes/globe/createGlobe'
-import { ObserverMenu, ObserverPanel } from '../observer/ObserverMenu'
 import type { Station } from '../orbital/useStation'
 import { ViewerControls } from '../viewer/ViewerControls'
+import { PlacePrompt } from './PlacePrompt'
 import { SkyChart } from './SkyChart'
 
 const day = 86_400_000
@@ -56,9 +57,13 @@ function clockTime(utc: number, zone: TimeZone) {
   return at.time.slice(0, 5) + (nearClockChange(utc, zone) ? ` ${at.zone}` : '')
 }
 
+/** Worth going outside for: the ISS can be seen, or it comes close to the Moon. */
+const isNotable = ({ visible, moon }: Pass) => Boolean(visible) || (moon && moon.kind !== 'apart')
+
 interface Opened {
-  kind: CalendarEvent['kind']
-  /** The shown instant: a full Moon, or the highest point of a pass when it was opened. */
+  /** An event in the sky. Without it a pass is open. */
+  event?: SkyEvent
+  /** The peak of the event, or the highest point of the pass when it was opened. */
   utc: number
   /** Of the elements behind a pass. */
   epoch?: number
@@ -77,15 +82,23 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   const observer = useObserver()
   const [opened, setOpened] = useState<Opened | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
+  // An event opens at its top, and the calendar comes back where it was left.
+  const panel = useRef<HTMLDivElement>(null)
+  const left = useRef(0)
+  useLayoutEffect(() => {
+    panel.current?.scrollTo({ top: opened ? 0 : left.current })
+  }, [opened])
   const range = useCalendarRange()
   const chosenZone = useTimeZone()
   const zone = chosenZone === 'local' ? undefined : chosenZone
   const elements = station?.elements
 
   const aim = useCallback(() => {
-    if (!observer) return globe?.reset()
-    const { latitude, longitude } = observer
-    if (opened?.kind !== 'pass') return globe?.goTo({ latitude, longitude })
+    const spot = opened?.event?.place ?? observer
+    if (!spot) return globe?.reset()
+    const { latitude, longitude } = spot
+    if (!opened || (opened.event && !opened.event.place))
+      return globe?.goTo({ latitude, longitude })
     globe?.goTo({
       latitude: stacked.matches ? Math.max(-89, latitude - PHONE_SHIFT) : latitude,
       longitude,
@@ -98,8 +111,8 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
     return () => globe.showObserver(null)
   }, [globe, observer])
   useEffect(() => {
-    if (observer) aim()
-  }, [observer, aim])
+    if (observer || opened) aim()
+  }, [observer, opened, aim])
 
   const today = Math.floor(utc / day) * day
   const until = today + Number(range) * day
@@ -107,10 +120,10 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
     () => (elements && observer ? findPasses(elements, observer, today, until) : []),
     [elements, observer, today, until],
   )
-  const events = useMemo(() => mergeEvents(passes, fullMoons(today, until)), [passes, today, until])
+  const sky = useMemo(() => skyEvents(today, until), [today, until])
   // Search again around the opened pass, so that it follows new orbital data and a new place.
   const pass = useMemo(() => {
-    if (opened?.kind !== 'pass' || !elements || !observer) return
+    if (!opened || opened.event || !elements || !observer) return
     const { utc } = opened
     const near = findPasses(elements, observer, utc - 20 * 60_000, utc + 20 * 60_000)
     return near.sort(
@@ -119,11 +132,11 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   }, [opened, elements, observer])
 
   function open(event: CalendarEvent) {
-    const utc = event.kind === 'pass' ? event.pass.culmination.utc : event.start
+    const utc = event.kind === 'pass' ? event.pass.culmination.utc : event.utc
+    left.current = panel.current?.scrollTop ?? 0
     setOpened({
-      kind: event.kind,
       utc,
-      ...(event.kind === 'pass' && { epoch: event.pass.epoch }),
+      ...(event.kind === 'pass' ? { epoch: event.pass.epoch } : { event }),
       before: { ...clock.getState(), utc: clock.now() },
     })
     clock.seek(utc)
@@ -158,26 +171,30 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
       globe={globe}
       label="Moments viewer"
       toggles={toggles}
-      centerLabel={observer ? 'Centre on the observer' : 'Reset view'}
+      back={{ to: '/orbital', label: 'Orbital' }}
+      centerLabel={observer ? 'Centre on your place' : 'Reset view'}
       onCenter={aim}
       readout={
         <>
           <h1 ref={title} tabIndex={-1}>
-            {!opened ? 'Moments' : opened.kind === 'pass' ? 'ISS pass' : 'Full Moon'}
+            {!opened ? 'Moments' : (opened.event?.title ?? 'ISS pass')}
           </h1>
           {observer && (
-            <p className="micro">{formatCoordinates(observer.latitude, observer.longitude)}</p>
+            <p className="micro place-line">
+              {formatCoordinates(observer.latitude, observer.longitude)}
+              {!opened && <button onClick={() => setObserver(null)}>Change place</button>}
+            </p>
           )}
-          <div className="moments">
+          <div ref={panel} className="moments">
             {opened ? (
               <>
                 <button className="pass-close" onClick={close}>
                   <ArrowLeft aria-hidden="true" /> Calendar
                 </button>
-                {opened.kind === 'full-moon' && (
-                  <FullMoonDetail utc={opened.utc} shown={utc} observer={observer} zone={zone} />
+                {opened.event && (
+                  <EventDetail event={opened.event} shown={utc} observer={observer} zone={zone} />
                 )}
-                {opened.kind === 'pass' && (
+                {!opened.event && (
                   <p className="notice" role="status">
                     {pass && pass.epoch !== opened.epoch && 'Recalculated from new orbital data.'}
                     {!pass && 'The ISS does not pass over this place at that time.'}
@@ -196,12 +213,7 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
               </>
             ) : (
               <>
-                {!observer && (
-                  <>
-                    <p>Enter where you are to add the passes of the ISS.</p>
-                    <ObserverPanel />
-                  </>
-                )}
+                {!observer && <PlacePrompt globe={globe} />}
                 <div className="notice" role="status">
                   {observer && failed && (
                     <>
@@ -223,9 +235,10 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
                 ) : (
                   // Shown only once it is whole. Rows would otherwise move under the pointer.
                   <Calendar
-                    events={events.filter(({ end }) => end >= utc)}
+                    sky={sky.filter((event) => event.utc < until && lastShown(event) >= utc)}
                     passes={passes.filter(({ set }) => set.utc > utc)}
                     elements={elements}
+                    observer={observer}
                     zone={zone}
                     onOpen={open}
                   />
@@ -235,37 +248,51 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
           </div>
         </>
       }
-    >
-      <ObserverMenu />
-    </ViewerControls>
+    />
   )
 }
 
+const views = [
+  ['all', 'All'],
+  ['iss', 'ISS passes'],
+  ['moon', 'ISS near the Moon'],
+] as const
+
 function Calendar({
-  events,
+  sky,
   passes,
   elements,
+  observer,
   zone,
   onOpen,
 }: {
-  events: readonly CalendarEvent[]
+  sky: readonly SkyEvent[]
   passes: readonly Pass[]
   elements: Elements | undefined
+  observer: Observer | null
   zone: TimeZone
   onOpen: (event: CalendarEvent) => void
 }) {
-  const [nearMoon, setNearMoon] = useState(false)
+  const [chosen, setChosen] = useState<(typeof views)[number][0]>('all')
   const range = useCalendarRange()
   const chosenZone = useTimeZone()
-  const byMoon = nearMoon && passes.length > 0
+  const view = passes.length ? chosen : 'all'
+  const events =
+    view === 'iss'
+      ? mergeEvents(passes, [])
+      : view === 'all'
+        ? mergeEvents(passes.filter(isNotable), sky)
+        : []
+  // Meteors fall for weeks around the peak, which is the day that matters.
+  events.sort((a, b) => listed(a) - listed(b))
   const days: { date: string; day: string; events: CalendarEvent[] }[] = []
-  for (const event of byMoon ? [] : events) {
-    const { date, day } = zonedTime(event.start, zone)
+  for (const event of events) {
+    const { date, day } = zonedTime(listed(event), zone)
     const last = days.at(-1)
     if (last?.date === date) last.events.push(event)
     else days.push({ date, day, events: [event] })
   }
-  const ranked = byMoon ? mergeEvents(rankByMoon(passes), []) : []
+  const ranked = view === 'moon' ? mergeEvents(rankByMoon(passes), []) : []
   ranked.sort((a, b) =>
     a.kind === 'pass' && b.kind === 'pass' ? a.pass.moon!.separation - b.pass.moon!.separation : 0,
   )
@@ -295,41 +322,54 @@ function Calendar({
         </label>
       </div>
       {passes.length > 0 && (
-        <div className="pass-order" role="group" aria-label="Order">
-          <button aria-pressed={!byMoon} onClick={() => setNearMoon(false)}>
-            By date
-          </button>
-          <button aria-pressed={byMoon} onClick={() => setNearMoon(true)}>
-            Passes nearest the Moon
-          </button>
+        <div className="pass-order" role="group" aria-label="Events">
+          {views.map(([id, label]) => (
+            <button key={id} aria-pressed={view === id} onClick={() => setChosen(id)}>
+              {label}
+            </button>
+          ))}
         </div>
       )}
-      {!events.length && <p>Nothing in this time. Choose a longer one.</p>}
-      {byMoon && !ranked.length && <p>The Moon is below the horizon during every pass.</p>}
+      {view === 'all' && passes.length > 0 && !passes.some(({ visible }) => visible) && (
+        <p>The ISS passes over only by day or in Earth’s shadow for now, so you cannot see it.</p>
+      )}
+      {view === 'all' && !events.length && <p>Nothing in this time. Choose a longer one.</p>}
+      {view === 'moon' && !ranked.length && <p>The Moon is below the horizon during every pass.</p>}
       {days.map(({ date, day, events }) => (
         <section key={date} className="calendar-day" aria-labelledby={`day-${date}`}>
           <h2 id={`day-${date}`}>{day}</h2>
-          <EventList events={events} zone={zone} onOpen={onOpen} />
+          <EventList events={events} observer={observer} zone={zone} onOpen={onOpen} />
         </section>
       ))}
-      {ranked.length > 0 && <EventList dated events={ranked} zone={zone} onOpen={onOpen} />}
+      {ranked.length > 0 && (
+        <EventList dated events={ranked} observer={observer} zone={zone} onOpen={onOpen} />
+      )}
       {passes.length > 0 && elements && (
         <p className="provenance">
-          Passes can be predicted until {formatEpoch(elements.epoch + USABLE_MS)}. Above the horizon
-          does not mean visible: daylight, Earth’s shadow and weather are not considered.
+          Passes can be predicted until {formatEpoch(elements.epoch + USABLE_MS)}. Weather is not
+          considered.
         </p>
       )}
     </>
   )
 }
 
+/** An event known to the minute stays until it ends, any other for a day after its peak. */
+const lastShown = (event: SkyEvent) => (event.precision === 'minute' ? event.end : event.utc + day)
+
+/** When a row takes place: from where the ISS can be seen, or the peak of an event. */
+const listed = (event: CalendarEvent) =>
+  event.kind === 'pass' ? (event.pass.visible?.start ?? event.start) : event.utc
+
 function EventList({
   events,
+  observer,
   zone,
   dated = false,
   onOpen,
 }: {
   events: readonly CalendarEvent[]
+  observer: Observer | null
   zone: TimeZone
   /** Adds the day to every row, for a list that is not in the order of time. */
   dated?: boolean
@@ -337,32 +377,54 @@ function EventList({
 }) {
   return (
     <ul className={dated ? 'pass-list dated' : 'pass-list'}>
-      {events.map((event) => (
-        <li key={`${event.kind}${event.start}`}>
-          <button onClick={() => onOpen(event)}>
-            <strong>
-              {dated && `${zonedTime(event.start, zone).day.slice(5, -5)}, `}
-              {clockTime(event.start, zone)}
-            </strong>
-            {event.kind === 'full-moon' ? (
-              <span className="full-moon">Full Moon</span>
-            ) : (
-              <PassSummary pass={event.pass} moonAlways={dated} />
-            )}
-          </button>
-        </li>
-      ))}
+      {events.map((event) => {
+        const utc = listed(event)
+        return (
+          <li key={`${event.kind}${event.start}`}>
+            <button onClick={() => onOpen(event)}>
+              <strong>
+                {dated && `${zonedTime(utc, zone).day.slice(5, -5)}, `}
+                {(event.kind === 'pass' || event.precision === 'minute') && clockTime(utc, zone)}
+              </strong>
+              {event.kind === 'pass' ? (
+                <PassSummary pass={event.pass} moonAlways={dated} />
+              ) : (
+                <EventSummary event={event} observer={observer} />
+              )}
+            </button>
+          </li>
+        )
+      })}
     </ul>
   )
 }
 
+/** An eclipse is the one event that many places miss, so its row says so. */
+function EventSummary({ event, observer }: { event: SkyEvent; observer: Observer | null }) {
+  const missed = useMemo(
+    () =>
+      observer &&
+      event.kind.endsWith('eclipse') &&
+      visibilityFrom(event, observer)?.visible === false,
+    [event, observer],
+  )
+  return (
+    <>
+      <span className="sky-event">{event.title}</span>
+      {missed && <span className="moon-note">Not visible from your place</span>}
+    </>
+  )
+}
+
 function PassSummary({ pass, moonAlways }: { pass: Pass; moonAlways: boolean }) {
-  const { culmination, duration, moon } = pass
+  const { culmination, duration, moon, visible } = pass
+  const { azimuth, elevation } = visible?.highest ?? culmination
   return (
     <>
       <span>
-        ISS {formatElevation(culmination.elevation)} high in the {compassPoint(culmination.azimuth)}
-        , {formatDuration(duration)}
+        {visible ? <span className="sky-event">ISS visible, </span> : 'ISS '}
+        {formatElevation(elevation)} high in the {compassPoint(azimuth)},{' '}
+        {formatDuration(visible ? visible.end - visible.start : duration)}
       </span>
       {moon && (moonAlways || moon.kind !== 'apart') && (
         <span className={moon.kind === 'apart' ? 'moon-note' : 'moon-note near'}>
@@ -375,24 +437,30 @@ function PassSummary({ pass, moonAlways }: { pass: Pass; moonAlways: boolean }) 
   )
 }
 
-function FullMoonDetail({
-  utc,
+function EventDetail({
+  event,
   shown,
   observer,
   zone,
 }: {
-  utc: number
+  event: SkyEvent
   shown: number
   observer: Observer | null
   zone: TimeZone
 }) {
-  const at = zonedTime(utc, zone)
-  const moon = observer && moonAt(observer, shown)
+  const at = zonedTime(event.utc, zone)
+  const moon = event.target === 'Moon' && observer ? moonAt(observer, shown) : undefined
   const up = moon && moon.elevation > 0
+  const seen = useMemo(() => observer && visibilityFrom(event, observer), [event, observer])
   return (
     <div className="pass-detail">
       <p>
-        {at.day}, <strong>{at.time.slice(0, 5)}</strong> {at.zone}
+        {at.day}
+        {event.precision === 'minute' && (
+          <>
+            , <strong>{at.time.slice(0, 5)}</strong> {at.zone}
+          </>
+        )}
       </p>
       {observer && up && <SkyChart observer={observer} utc={shown} />}
       {moon && (
@@ -402,11 +470,14 @@ function FullMoonDetail({
             : 'The Moon is below the horizon at the shown time.'}
         </p>
       )}
-      <p>The Moon is then opposite the Sun. It looks full all night, whatever the exact minute.</p>
-      <p className="provenance">
-        Calculated, to the minute.
-        {moon && ` Distance ${Math.round(moon.distance).toLocaleString('en-GB')} km.`}
-      </p>
+      <p>{event.about}</p>
+      {seen && (
+        <p>
+          {seen.text}
+          {seen.utc !== undefined && ` Best at ${clockTime(seen.utc, zone)}.`}
+        </p>
+      )}
+      <p className="provenance">Calculated, to the {event.precision}. Weather is not considered.</p>
     </div>
   )
 }
@@ -431,6 +502,10 @@ function PassDetail({
   const { rise, culmination, set, moon } = pass
   const start = zonedTime(rise.utc, zone)
   const timeOf = (utc: number) => zonedTime(utc, zone).time
+  // The ISS fades gradually, so seconds would promise too much.
+  const [seenFrom, seenTo] = pass.visible
+    ? [pass.visible.start, pass.visible.end].map((utc) => timeOf(utc).slice(0, 5))
+    : []
   // Any other use of the clock ends the replay, and so does the end of the pass.
   const running = replaying && !state.paused && state.rate === REPLAY_RATE
   useEffect(() => {
@@ -465,6 +540,19 @@ function PassDetail({
           Sets at {formatAzimuth(set.azimuth)}
         </li>
       </ol>
+      <p>
+        {pass.visible ? (
+          <>
+            <strong>
+              You can see it{' '}
+              {seenFrom === seenTo ? `around ${seenFrom}` : `from ${seenFrom} to ${seenTo}`}
+            </strong>{' '}
+            if the sky is clear. Look for a bright, steady light that moves.
+          </>
+        ) : (
+          'You cannot see it: it is daylight, or the ISS is low or in Earth’s shadow.'
+        )}
+      </p>
       <button className="replay" onClick={replay}>
         <Play aria-hidden="true" /> Replay the pass
       </button>
@@ -475,7 +563,7 @@ function PassDetail({
         Simulation from {station.source} orbital data for {formatEpoch(pass.epoch)},{' '}
         {describeDistance(pass.epoch, culmination.utc)}. The clock and the times on the globe are in
         UTC. Predicted times are within about {Math.ceil(pass.uncertainty / 1000)} s unless the ISS
-        changes its orbit. It may not be visible.
+        changes its orbit.
       </p>
     </div>
   )

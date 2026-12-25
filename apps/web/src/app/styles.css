@@ -797,7 +797,7 @@ dialog a {
   justify-content: flex-end;
   gap: 8px;
 }
-:is(.controls, .moments) .share-actions button {
+.controls .share-actions button {
   width: auto;
   height: 36px;
   padding: 0 14px;
@@ -805,98 +805,13 @@ dialog a {
   border-radius: 999px;
   background: #ffffff0d;
 }
-:is(.controls, .moments) .share-actions button:last-child {
+.controls .share-actions button:last-child {
   color: #04101c;
   background: var(--ice);
   border-color: var(--ice);
 }
 .share-panel .share-status:empty {
   display: none;
-}
-.observer-panel {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 4px 6px 2px;
-  width: min(290px, 100vw - 110px);
-}
-.popover-panel:has(.observer-panel) {
-  width: auto;
-  /* The button ends 77px below the middle of the screen. */
-  max-height: calc(50dvh + 69px);
-  overflow-y: auto;
-}
-.observer-panel .share-actions {
-  align-self: end;
-}
-.observer-panel > :not(.observer-field, .share-actions) {
-  grid-column: 1 / -1;
-}
-.observer-panel p {
-  font-size: 12px;
-  line-height: 1.4;
-  color: #8fa3b8;
-}
-.observer-field label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #e8eef6;
-}
-.observer-field label span {
-  font-weight: 400;
-  color: #8fa3b8;
-}
-.observer-field input {
-  width: 100%;
-  padding: 7px 10px;
-  font:
-    16px/1.3 'Instrument Sans Variable',
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: #e8eef6;
-  background: #ffffff0a;
-  border: 1px solid #ffffff59;
-  border-radius: 10px;
-}
-.observer-field input:focus-visible {
-  outline-offset: 1px;
-}
-.observer-field input[aria-invalid='true'] {
-  border-color: #f3c98b;
-}
-.observer-field .error {
-  margin-top: 4px;
-  color: #f3c98b;
-}
-.observer-status:empty {
-  display: none;
-}
-.sighting {
-  padding-bottom: 10px;
-  border-bottom: 1px solid #ffffff1a;
-}
-.sighting .where {
-  font-size: 14px;
-  font-weight: 500;
-  color: #e8eef6;
-}
-.sighting dl {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 8px 0;
-  font-variant-numeric: tabular-nums;
-}
-.sighting dt {
-  font-size: 12px;
-  color: #8fa3b8;
-}
-.sighting dd {
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 .orbit-facts {
   display: flex;
@@ -970,6 +885,11 @@ dialog a {
 .station-progress::-moz-progress-bar {
   background: var(--ice);
 }
+.visits {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
 .visit {
   display: inline-flex;
   align-items: center;
@@ -1010,11 +930,6 @@ dialog a {
     sans-serif;
   color: #dbe7f3;
 }
-.moments .observer-panel {
-  width: auto;
-  margin-top: 12px;
-  padding: 0 4px 4px;
-}
 .moments .provenance {
   max-width: none;
 }
@@ -1053,7 +968,7 @@ dialog a {
   font-weight: 500;
   color: #a9bacb;
 }
-.pass-list .full-moon {
+.pass-list .sky-event {
   font-weight: 600;
   color: white;
 }
@@ -1142,9 +1057,36 @@ dialog a {
   color: #dbe7f3;
   text-shadow: 0 0 6px #020812;
 }
+.place-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+}
+.place-line button {
+  width: auto;
+  height: 28px;
+  white-space: nowrap;
+  font:
+    600 13px 'Instrument Sans Variable',
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ice);
+  pointer-events: auto;
+}
+.place-prompt {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.moments .replay:disabled {
+  opacity: 0.7;
+}
 .pass-order {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  column-gap: 18px;
 }
 .pass-order button,
 .pass-close {
@@ -1878,10 +1820,12 @@ time.simulated {
   .orbit-facts dd {
     font-size: 15px;
   }
-  .visit {
+  .visits {
     position: absolute;
     left: 0;
     bottom: 100%;
+  }
+  .visit {
     margin: 0;
     font-size: 13px;
   }
@@ -1922,7 +1866,7 @@ time.simulated {
     height: 42%;
     background: linear-gradient(to top, #020812eb 60%, transparent);
   }
-  .module:has(> .timebar.open) .visit {
+  .module:has(> .timebar.open) .visits {
     display: none;
   }
   .close-up {
@@ -2119,12 +2063,6 @@ time.simulated {
   }
 }
 @media (max-width: 760px) {
-  .popover-panel:has(.observer-panel) {
-    top: 50%;
-    bottom: auto;
-    max-height: calc(100dvh - 16px);
-    transform: translateY(-50%);
-  }
   .controls {
     transition: top 0.25s;
   }
@@ -2161,19 +2099,6 @@ time.simulated {
     height: 46%;
   }
 }
-@media (min-width: 761px) and (max-height: 700px) {
-  /* The panel can reach up to the header. */
-  .viewer:has(.observer-panel) header {
-    z-index: 0;
-  }
-}
-@media (min-width: 761px) and (max-width: 1180px) and (min-height: 521px) {
-  /* The time panel stands on the left here, so there is room below. */
-  .popover-panel:has(.observer-panel) {
-    bottom: -54px;
-    max-height: calc(50dvh + 123px);
-  }
-}
 @media (min-width: 761px) and (max-height: 800px) {
   .readout:has(.close-up) h1 {
     font-size: 22px;
@@ -2207,8 +2132,8 @@ time.simulated {
     font-size: 32px;
   }
   .home .row {
-    height: 38px;
-    font-size: 15px;
+    height: 48px;
+    font-size: 16px;
   }
   .director-notes {
     position: static;
@@ -2297,13 +2222,6 @@ time.simulated {
     width: 40px;
     height: 40px;
   }
-  /* The button ends 84px below the middle. The panel ends 8px above the screen's edge. */
-  .popover-panel:has(.observer-panel) {
-    top: auto;
-    bottom: calc(92px - 50dvh);
-    max-height: calc(100dvh - 16px);
-    transform: none;
-  }
   /* Earth has more buttons than fit below the header. Pinching and scrolling still zoom. */
   .controls:has(> .popover ~ .popover ~ .popover) > button:nth-of-type(-n + 2) {
     display: none;
@@ -2387,11 +2305,18 @@ time.simulated {
     font-size: 14px;
     white-space: nowrap;
   }
-  .visit,
-  .module:has(> .timebar.open) .visit {
+  .visits,
+  .module:has(> .timebar.open) .visits {
     position: static;
-    display: inline-flex;
+    display: flex;
+  }
+  .visits {
+    flex-wrap: nowrap;
+    column-gap: 16px;
+  }
+  .visit {
     margin: 4px 0 0;
+    white-space: nowrap;
     font-size: 13px;
   }
   .provenance,
@@ -2404,6 +2329,7 @@ time.simulated {
     display: none;
   }
 
+  .module:has(.moments):before,
   .module:has(.close-up):before {
     inset: 0 auto 0 0;
     width: min(560px, 60vw);
@@ -2459,9 +2385,6 @@ time.simulated {
   }
 }
 @media (max-width: 350px) {
-  .observer-panel .share-actions {
-    grid-column: 1 / -1;
-  }
   .place-details:has(.photo) {
     grid-template-columns: 72px minmax(0, 1fr);
   }

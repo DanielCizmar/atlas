@@ -7,6 +7,11 @@ import { USABLE_MS } from '../orbit/orbit'
 // the Moon's centre found in steps of 0.1 s. Neither uses refraction.
 import fixture from './passes.fixture.json'
 import { findPasses, rankByMoon, separationOf } from './passes'
+// Skyfield with DE421 and the same elements, sampled every 0.5 s: when the ISS is at least 10° up,
+// the Sun at least 6° down and the ISS in sunlight. `ellipsoid` tests the line to the Sun against
+// WGS84 and adds the highest point. `sphere` is Skyfield's own is_sunlit, with a spherical Earth.
+// `sun` is the Sun's elevation halfway through and `lit` the share of the pass in sunlight.
+import seen from './visible.fixture.json'
 
 const elements = parseElements(iss.elements)
 const { epoch } = elements
@@ -117,4 +122,62 @@ it('ranks passes by distance from the Moon and leaves out those without it', () 
   expect(ranked.length).toBeLessThan(passes.length)
   const separations = ranked.map(({ moon }) => moon!.separation)
   expect(separations).toEqual([...separations].sort((a, b) => a - b))
+})
+
+describe('visible part of a pass', () => {
+  type Span = [start: string, end: string, highest: string, azimuth: number, elevation: number]
+  const reference = seen.flatMap(({ observer, passes }) =>
+    passes.map((pass) => ({
+      ...pass,
+      ellipsoid: pass.ellipsoid as Span | null,
+      sphere: pass.sphere as [string, string] | null,
+      observer,
+    })),
+  )
+  const ours = ({ observer, rise }: (typeof reference)[number]) => {
+    const at = Date.parse(rise)
+    return findPasses(elements, observer, at, at + 60_000)[0]!
+  }
+  const off = (utc: number, expected: string) => Math.abs(utc - Date.parse(expected))
+
+  it('agrees with Skyfield for every pass', () => {
+    for (const pass of reference) {
+      const { visible } = ours(pass)
+      expect(Boolean(visible), pass.rise).toBe(Boolean(pass.ellipsoid))
+      if (!visible || !pass.ellipsoid) continue
+      const [start, end, highest, azimuth, elevation] = pass.ellipsoid
+      expect(off(visible.start, start), pass.rise).toBeLessThan(1500)
+      expect(off(visible.end, end), pass.rise).toBeLessThan(1500)
+      // Close to its peak the elevation hardly changes, so the time says less than the place.
+      expect(off(visible.highest.utc, highest), pass.rise).toBeLessThan(2000)
+      expect(separationOf(visible.highest, { azimuth, elevation }), pass.rise).toBeLessThan(0.8)
+      // A round Earth has a wider shadow at these latitudes.
+      expect(off(visible.start, pass.sphere![0]), pass.rise).toBeLessThan(6000)
+      expect(off(visible.end, pass.sphere![1]), pass.rise).toBeLessThan(6000)
+    }
+  })
+
+  it('covers a fade into shadow, daylight and a pass in the dark', () => {
+    const find = (test: (pass: (typeof reference)[number]) => boolean) => {
+      const pass = reference.find(test)
+      expect(pass).toBeDefined()
+      return ours(pass!)
+    }
+    // Evening: visible until the shadow takes it, well above the 10° limit.
+    const evening = find(
+      ({ observer, lit, ellipsoid }) => observer.latitude === -35 && lit < 0.5 && !!ellipsoid,
+    )
+    const fading = evening.visible!
+    expect(fading.end).toBeLessThan(evening.set.utc - 60_000)
+    expect(find(({ sun, lit }) => sun > 10 && lit === 1).visible).toBeNull()
+    expect(find(({ sun, lit }) => sun < -40 && lit === 0).visible).toBeNull()
+  })
+
+  it('waits for the sky to get dark in a southern summer', () => {
+    // In sunlight and above 10° for longer, but twilight ends only during the pass.
+    const { visible, rise } = ours(
+      reference.find(({ observer, ellipsoid }) => observer.latitude === -52 && !!ellipsoid)!,
+    )
+    expect(visible!.start - rise.utc).toBeGreaterThan(240_000)
+  })
 })

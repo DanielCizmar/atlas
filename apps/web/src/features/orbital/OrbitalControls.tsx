@@ -9,7 +9,6 @@ import { formatCoordinates } from '../../domain/coordinates/format'
 import { describeDistance, formatEpoch } from '../../domain/orbit/format'
 import { isUsable, stateAt, USABLE_MS } from '../../domain/orbit/orbit'
 import type { Globe } from '../../scenes/globe/createGlobe'
-import { ObserverMenu } from '../observer/ObserverMenu'
 import { StationDetails } from './StationDetails'
 import { ViewerControls } from '../viewer/ViewerControls'
 import type { Station } from './useStation'
@@ -151,9 +150,14 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
             )}
             {!station && !failed && <p className="provenance">Loading orbital data…</p>}
             {state && !closeUp && (
-              <Link className="visit" to="/orbital/iss">
-                See it up close <ArrowRight aria-hidden="true" />
-              </Link>
+              <div className="visits">
+                <Link className="visit" to="/orbital/iss">
+                  See it up close <ArrowRight aria-hidden="true" />
+                </Link>
+                <Link className="visit" to="/orbital/moments">
+                  Moments in the sky <ArrowRight aria-hidden="true" />
+                </Link>
+              </div>
             )}
             {station && elements && state && !closeUp && (
               <p className="provenance">
@@ -189,8 +193,6 @@ export function OrbitalControls({ closeUp = false, globe, station, failed, onRet
           </div>
         </>
       }
-    >
-      {!closeUp && <ObserverMenu target="ISS" position={state?.position} />}
-    </ViewerControls>
+    />
   )
 }

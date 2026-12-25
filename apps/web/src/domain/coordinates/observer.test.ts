@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest'
 import { parseElements } from '../orbit/elements'
 import fixture from '../orbit/iss.fixture.json'
 import { stateAt } from '../orbit/orbit'
-import { observerPosition, parseObserver, sightingOf, type Observer } from './observer'
+import { isObserver, observerPosition, sightingOf, type Observer } from './observer'
 
 const rad = Math.PI / 180
 const at = (latitude: number, longitude: number, height = 0): Observer => ({
@@ -148,28 +148,21 @@ describe('sightingOf', () => {
   })
 })
 
-describe('parseObserver', () => {
-  const text = (latitude: string, longitude: string, height = '0') => ({
-    latitude,
-    longitude,
-    height,
+describe('isObserver', () => {
+  it('accepts complete coordinates up to their limits', () => {
+    expect(isObserver(at(48.1486, 17.1077, 180))).toBe(true)
+    expect(isObserver(at(-90, 180, -500))).toBe(true)
   })
 
   it.each([
-    [text('48.1486', '17.1077', '180'), at(48.1486, 17.1077, 180)],
-    [text(' 48,1486 ', '−17,1', '-20.5'), at(48.1486, -17.1, -20.5)],
-    [text('-90', '+180'), at(-90, 180)],
-  ])('reads %j', (input, observer) => {
-    expect(parseObserver(input)).toEqual({ observer })
-  })
-
-  it.each([
-    [text('90.01', '17'), ['latitude']],
-    [text('48', '-180.5'), ['longitude']],
-    [text('48', '17', '12000'), ['height']],
-    [text('', 'east', '1e3'), ['latitude', 'longitude', 'height']],
-    [text('48 08', 'Infinity', '0x10'), ['latitude', 'longitude', 'height']],
-  ])('names the unusable fields of %j', (input, invalid) => {
-    expect(parseObserver(input)).toEqual({ invalid })
-  })
+    null,
+    'text',
+    {},
+    { latitude: 48, longitude: 17 },
+    { latitude: '48', longitude: 17, height: 0 },
+    at(90.01, 17),
+    at(48, -180.5),
+    at(48, 17, 12000),
+    at(NaN, 17),
+  ])('refuses %j', (value) => expect(isObserver(value)).toBe(false))
 })

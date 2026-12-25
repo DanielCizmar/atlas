@@ -56,9 +56,10 @@ export function Header() {
         <h2 id="about">About ATLAS</h2>
         <p>
           ATLAS is a 3D observatory for the web. Earth shows day and night and flies to famous
-          places. Orbital shows where the ISS is, where it has been and where it goes next. Moments
-          is a calendar of full Moons and of ISS passes over a place that you set. Director plays a
-          short flight from Earth to the ISS.
+          places. Orbital shows where the ISS is, where it has been and where it goes next. Its
+          Moments list eclipses, meteor showers, planets and the nights when you can see the ISS
+          from where you are. Your place stays in this browser. Director plays a short flight from
+          Earth to the ISS.
         </p>
         <p>
           Daylight follows the Sun's computed position for the selected time. Clouds and city lights

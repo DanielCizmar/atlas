@@ -1,18 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { parseObserver, type Observer } from '../domain/coordinates/observer'
+import { isObserver, type Observer } from '../domain/coordinates/observer'
 
 const key = 'atlas.observer'
 
 function load(): Observer | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<Observer> | null
-    if (!saved) return null
-    const parsed = parseObserver({
-      latitude: String(saved.latitude),
-      longitude: String(saved.longitude),
-      height: String(saved.height),
-    })
-    return 'observer' in parsed ? parsed.observer : null
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
+    return isObserver(saved) ? saved : null
   } catch {
     // Storage can be blocked or hold something else. Start without an observer.
     return null

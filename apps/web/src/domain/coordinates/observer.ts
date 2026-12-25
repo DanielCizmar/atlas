@@ -26,7 +26,7 @@ export interface Sighting {
 
 type Vector = readonly [x: number, y: number, z: number]
 
-export const observerLimits = {
+const observerLimits = {
   latitude: [-90, 90],
   longitude: [-180, 180],
   height: [-500, 9000],
@@ -71,24 +71,11 @@ export function sightingOf(observer: Observer, target: Vector): Sighting {
   }
 }
 
-/** Reads a plain decimal number. Accepts a decimal comma and a typographic minus. */
-function parseNumber(text: string) {
-  const plain = text.trim().replace(',', '.').replace('−', '-')
-  return /^[+-]?\d+(\.\d+)?$/.test(plain) ? Number(plain) : NaN
-}
-
-/** Reads typed coordinates. Returns the observer, or the fields that are not usable. */
-export function parseObserver(
-  text: Readonly<Record<keyof Observer, string>>,
-): { observer: Observer } | { invalid: (keyof Observer)[] } {
-  const observer = {
-    latitude: parseNumber(text.latitude),
-    longitude: parseNumber(text.longitude),
-    height: parseNumber(text.height),
-  }
-  const invalid = (['latitude', 'longitude', 'height'] as const).filter((field) => {
-    const [min, max] = observerLimits[field]
-    return !(observer[field] >= min && observer[field] <= max)
+/** Whether a stored value is an observer with every field in its limits. */
+export function isObserver(value: unknown): value is Observer {
+  if (typeof value !== 'object' || value === null) return false
+  return Object.entries(observerLimits).every(([field, [min, max]]) => {
+    const number = (value as Record<string, unknown>)[field]
+    return typeof number === 'number' && number >= min && number <= max
   })
-  return invalid.length ? { invalid } : { observer }
 }
