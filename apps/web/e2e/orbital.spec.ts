@@ -247,11 +247,22 @@ test('keeps the notes between the globe and the time panel on phones', async ({
   expect(clock.y + clock.height).toBeLessThan(52)
 })
 
-test('leads to the moments and has no form for coordinates', async ({ page }) => {
+test('leads to the moments and has no form for coordinates', async ({ page, isMobile }) => {
   await serveSnapshot(page)
   await page.goto('/orbital')
   await expect(page.getByRole('button', { name: 'Observer' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Moments in the sky' }).click()
+  const moments = page.getByRole('link', { name: 'Moments in the sky' })
+  // It names what comes next.
+  await expect(moments).toContainText('22 Dec, Ursids meteor shower')
+  await seek(page, '2026-12-23T18:00')
+  await expect(moments).toContainText(/24 Dec \d\d:28, Full Moon/)
+  if (!isMobile) {
+    await page.setViewportSize({ width: 1024, height: 600 })
+    const back = (await page.locator('.back').boundingBox())!
+    const title = (await page.locator('.readout h1').boundingBox())!
+    expect(title.y).toBeGreaterThanOrEqual(back.y + back.height)
+  }
+  await moments.click()
   await expect(page).toHaveURL('/orbital/moments')
   await expect(page.getByRole('textbox')).toHaveCount(0)
   await page.getByRole('link', { name: 'Orbital' }).click()

@@ -28,10 +28,11 @@ import type { Elements } from '../../domain/orbit/elements'
 import { describeDistance, formatEpoch } from '../../domain/orbit/format'
 import { USABLE_MS } from '../../domain/orbit/orbit'
 import type { ClockState } from '../../domain/time/clock'
-import { nearClockChange, zonedTime, type TimeZone } from '../../domain/time/zone'
+import { zonedTime, type TimeZone } from '../../domain/time/zone'
 import type { Globe } from '../../scenes/globe/createGlobe'
 import type { Station } from '../orbital/useStation'
 import { ViewerControls } from '../viewer/ViewerControls'
+import { clockTime, isNotable, lastShown, listed } from './listing'
 import { PlacePrompt } from './PlacePrompt'
 import { SkyChart } from './SkyChart'
 
@@ -51,15 +52,6 @@ const toggles = [
   ['Country borders', countries.orbital.outlines],
 ] as const
 
-/** `HH:MM`, with the zone on days when clocks change, because a time can then occur twice. */
-function clockTime(utc: number, zone: TimeZone) {
-  const at = zonedTime(utc, zone)
-  return at.time.slice(0, 5) + (nearClockChange(utc, zone) ? ` ${at.zone}` : '')
-}
-
-/** Worth going outside for: the ISS can be seen, or it comes close to the Moon. */
-const isNotable = ({ visible, moon }: Pass) => Boolean(visible) || (moon && moon.kind !== 'apart')
-
 interface Opened {
   /** An event in the sky. Without it a pass is open. */
   event?: SkyEvent
@@ -68,6 +60,15 @@ interface Opened {
   /** Of the elements behind a pass. */
   epoch?: number
   before: ClockState
+}
+
+/** Gives back the time that ran before an event stopped it. */
+function restoreTime(before: ClockState) {
+  if (before.live) return clock.returnToNow()
+  clock.seek(before.utc)
+  clock.setRate(before.rate)
+  if (before.paused) clock.pause()
+  else clock.play()
 }
 
 interface Props {
@@ -88,6 +89,15 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   useLayoutEffect(() => {
     panel.current?.scrollTo({ top: opened ? 0 : left.current })
   }, [opened])
+  // Leaving for another module while an event is open must not leave the time stopped there.
+  const interrupted = useRef<ClockState | null>(null)
+  useEffect(
+    () => () => {
+      if (interrupted.current) restoreTime(interrupted.current)
+      interrupted.current = null
+    },
+    [],
+  )
   const range = useCalendarRange()
   const chosenZone = useTimeZone()
   const zone = chosenZone === 'local' ? undefined : chosenZone
@@ -134,10 +144,12 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   function open(event: CalendarEvent) {
     const utc = event.kind === 'pass' ? event.pass.culmination.utc : event.utc
     left.current = panel.current?.scrollTop ?? 0
+    const before = { ...clock.getState(), utc: clock.now() }
+    interrupted.current = before
     setOpened({
       utc,
       ...(event.kind === 'pass' ? { epoch: event.pass.epoch } : { event }),
-      before: { ...clock.getState(), utc: clock.now() },
+      before,
     })
     clock.seek(utc)
     clock.pause()
@@ -145,13 +157,8 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   }
   const close = useCallback(() => {
     if (!opened) return
-    const { before } = opened
-    if (before.live) clock.returnToNow()
-    else {
-      clock.seek(before.utc)
-      clock.setRate(before.rate)
-      if (!before.paused) clock.play()
-    }
+    restoreTime(opened.before)
+    interrupted.current = null
     setOpened(null)
     title.current?.focus({ preventScroll: true })
   }, [opened])
@@ -353,13 +360,6 @@ function Calendar({
     </>
   )
 }
-
-/** An event known to the minute stays until it ends, any other for a day after its peak. */
-const lastShown = (event: SkyEvent) => (event.precision === 'minute' ? event.end : event.utc + day)
-
-/** When a row takes place: from where the ISS can be seen, or the peak of an event. */
-const listed = (event: CalendarEvent) =>
-  event.kind === 'pass' ? (event.pass.visible?.start ?? event.start) : event.utc
 
 function EventList({
   events,

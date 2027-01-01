@@ -247,6 +247,28 @@ test('covers the chosen range and restores a simulated time', async ({ page }) =
   await expect(clockText(page)).toContainText('06:00:00')
 })
 
+test('gives the time back when an event is left for another module', async ({ page }) => {
+  await arrive(page, null)
+  const foot = page.locator('.time-foot strong')
+  await rows(page).first().click()
+  await expect(clockText(page)).not.toContainText('18:00:00')
+  await page.getByRole('link', { name: 'Orbital' }).first().click()
+  await expect(page).toHaveURL(/\/orbital$/)
+  await expect(foot).toHaveText('Live')
+  await expect(clockText(page)).toContainText('18:00:00')
+
+  // The browser's own back button and a paused time of one's own.
+  await page.getByRole('link', { name: /Moments in the sky/ }).click()
+  await page.locator('input[type="datetime-local"]').fill('2026-12-26T06:00')
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
+  await rows(page).first().click()
+  await expect(clockText(page)).not.toContainText('06:00:00')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/orbital$/)
+  await expect(foot).toHaveText('Paused')
+  await expect(clockText(page)).toContainText('06:00:00')
+})
+
 test('keeps the text clear of the controls and the clock', async ({ page, isMobile }) => {
   await arrive(page)
   await issOnly(page)

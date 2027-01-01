@@ -887,8 +887,45 @@ dialog a {
 }
 .visits {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: 20px;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 14px;
+}
+.next-moment {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  max-width: 100%;
+  padding: 9px 16px 9px 14px;
+  font:
+    14px/1.35 'Instrument Sans Variable',
+    sans-serif;
+  color: #04101c;
+  text-shadow: none;
+  background: var(--ice);
+  border-radius: 14px;
+}
+.next-moment strong,
+.next-moment .teaser {
+  display: block;
+}
+.next-moment strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.next-moment svg {
+  flex: none;
+  width: 20px;
+}
+.next-moment .end {
+  width: 17px;
+  transition: translate 0.15s;
+}
+.next-moment:hover .end {
+  translate: 3px 0;
+}
+.next-moment:focus-visible {
+  outline-offset: 3px;
 }
 .visit {
   display: inline-flex;
@@ -1823,7 +1860,31 @@ time.simulated {
   .visits {
     position: absolute;
     left: 0;
+    right: 0;
     bottom: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px;
+  }
+  .visits .visit {
+    white-space: nowrap;
+  }
+  .next-moment {
+    min-width: 0;
+    padding: 7px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .next-moment > span,
+  .next-moment .teaser {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .next-moment svg {
+    display: none;
   }
   .visit {
     margin: 0;
@@ -2060,6 +2121,28 @@ time.simulated {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+@media (min-width: 761px) and (min-height: 521px) and (max-height: 640px) {
+  /* The title would otherwise reach the header. */
+  .orbit-legend {
+    position: absolute;
+    top: 4px;
+    left: 108px;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .visits {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    white-space: nowrap;
+  }
+  .visits .visit {
+    margin: 0;
+  }
+  .next-moment :is(.teaser, .end) {
+    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -2311,8 +2394,24 @@ time.simulated {
     display: flex;
   }
   .visits {
-    flex-wrap: nowrap;
-    column-gap: 16px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    margin: 6px 0 0;
+  }
+  .next-moment {
+    flex: none;
+    padding: 4px 12px 4px 10px;
+    white-space: nowrap;
+  }
+  .next-moment strong {
+    font-size: 13px;
+  }
+  .next-moment svg {
+    display: block;
+  }
+  .next-moment :is(.teaser, .end) {
+    display: none;
   }
   .visit {
     margin: 4px 0 0;
