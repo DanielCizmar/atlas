@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { GlobeView } from '../scenes/globe/GlobeView'
 import type { Globe } from '../scenes/globe/createGlobe'
-import { DirectorControls } from '../features/director/DirectorControls'
 import { MomentsControls } from '../features/moments/MomentsControls'
 import { OrbitalControls } from '../features/orbital/OrbitalControls'
 import { useStation } from '../features/orbital/useStation'
@@ -19,9 +18,8 @@ export function App() {
   const closeUp = pathname === '/orbital/iss'
   const orbital = pathname === '/orbital' || closeUp
   const moments = pathname === '/orbital/moments'
-  const director = pathname === '/director'
   /** Modules that show the ISS above the globe. */
-  const withStation = orbital || moments || director
+  const withStation = orbital || moments
   const place = places.find(({ id }) => pathname === `/earth/${id}`)
   const preview = pathname !== '/earth' && !place && !withStation
   const [globe, setGlobe] = useState<Globe | null>(null)
@@ -39,18 +37,15 @@ export function App() {
   const satellite = (withStation && station?.elements) || null
   const fast = rate === 86_400 && !paused
   useEffect(() => globe?.showSatellite(satellite, fast), [globe, satellite, fast])
-  useEffect(
-    () => globe?.showLines({ orbit, track: track && !director }),
-    [globe, orbit, track, director],
-  )
+  useEffect(() => globe?.showLines({ orbit, track }), [globe, orbit, track])
   useEffect(() => globe?.setQuality(quality), [globe, quality])
   useEffect(() => globe?.showCountries({ names, outlines }), [globe, names, outlines])
   useEffect(() => {
     document.title = preview
       ? 'ATLAS · Digital Observatory'
-      : `${closeUp ? 'ISS' : orbital ? 'Orbital' : moments ? 'Moments' : director ? 'Director' : (place?.name ?? 'Earth')} · ATLAS`
+      : `${closeUp ? 'ISS' : orbital ? 'Orbital' : moments ? 'Moments' : (place?.name ?? 'Earth')} · ATLAS`
     globe?.setPreview(preview)
-  }, [globe, preview, orbital, moments, director, closeUp, place])
+  }, [globe, preview, orbital, moments, closeUp, place])
   return (
     <main className={preview ? 'home' : 'viewer'}>
       <div className="stars" aria-hidden="true" />
@@ -89,12 +84,6 @@ export function App() {
               failed={failed}
               onRetry={retry}
             />
-          }
-        />
-        <Route
-          path="/director"
-          element={
-            <DirectorControls globe={globe} station={station} failed={failed} onRetry={retry} />
           }
         />
         <Route

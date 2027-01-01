@@ -153,13 +153,8 @@ test('allows an in-flight return and respects reduced motion', async ({ page }) 
 test('lists the working modules and the next planned one', async ({ page }) => {
   await page.goto('/')
   const menu = page.getByRole('navigation', { name: 'Modules' })
-  await expect(menu.getByRole('listitem')).toHaveText([
-    'Earth',
-    'Orbital',
-    'Director',
-    'SkyComing next',
-  ])
-  await expect(menu.getByRole('link')).toHaveCount(3)
+  await expect(menu.getByRole('listitem')).toHaveText(['Earth', 'Orbital', 'SkyComing next'])
+  await expect(menu.getByRole('link')).toHaveCount(2)
 })
 
 test('supports the information dialog with the keyboard', async ({ page }) => {

@@ -2,9 +2,9 @@
 
 ATLAS is a browser-based 3D observatory for exploring Earth and space, simulating events and planning observations. The first demo follows the ISS from Earth, finds a pass over a chosen location and plays it from a shared link.
 
-**Current state · v0.3 complete.** The menu at `/`, Earth at `/earth`, the ISS in Orbital at `/orbital`, its Moments at `/orbital/moments` and a flight to it in Director at `/director` work locally, checked on desktop, mobile emulation and a physical phone. The clock can pause, change speed and seek, daylight follows it, and a shared link reopens the same time and view on another device. The [startup budget](docs/architecture.md#extension-points) is met in emulation; the production build has not been timed on a physical phone. Clouds and city lights are illustrative, except close to the ISS and famous places, which stream daily clouds and a sharper surface from NASA GIBS. A scheduled job publishes ISS elements to the `data` branch. No deployment or server exists yet.
+**Current state · v0.3 complete.** The menu at `/`, Earth at `/earth`, the ISS in Orbital at `/orbital` and its Moments at `/orbital/moments` work locally, checked on desktop, mobile emulation and a physical phone. The clock can pause, change speed and seek, daylight follows it, and a shared link reopens the same time and view on another device. The [startup budget](docs/architecture.md#extension-points) is met in emulation; the production build has not been timed on a physical phone. Clouds and city lights are illustrative, except close to the ISS and famous places, which stream daily clouds and a sharper surface from NASA GIBS. A scheduled job publishes ISS elements to the `data` branch. No deployment or server exists yet.
 
-**Next work.** In v0.4 the [F13](docs/plan/sky.md#f13-sky-mode) observer is done: one press or a tap on the globe sets a place, and the direction to any object is calculated from it. The [F15](docs/plan/solar-system.md#f15-moon--planets) Moon is calculated for the same observer. [F20](docs/plan/moments.md#f20-atlas-moments) added Moments, now a part of Orbital: ISS passes over the observer, their distance from the Moon, a sky chart and a replay. [F19](docs/plan/moments.md#f19-astronomical-calendar) made it a calendar with a choice of time zone. [F22](docs/plan/director.md#f22-cinematic-director) added Director at `/director` with one flight from Earth to the ISS. Next are [F29](docs/plan/shared.md#f29-scene-sharing) links to a pass. In v0.3, [F09](docs/plan/orbital.md#f09-orbital-mechanics), the [F08 ISS view](docs/plan/orbital.md#f08-satellite-tracking) and the [F25](docs/plan/shared.md#f25-reality-jump) follow camera were finished: Orbital shows the station, its orbit and a ground track with clock times. The camera flies to the ISS and follows it until the globe is dragged. A click on the ISS opens a 3D model of the station with facts. [F30 Famous places](docs/plan/earth.md#f30-famous-places) added 17 landmarks to Earth with icons, flights, texts, photos and 3D models. The v0.3 exit check passed on a physical phone on 25 December 2026, with simulated old and missing snapshots. Keep the existing menu framing, stable first render and reversible transition.
+**Next work.** In v0.4 the [F13](docs/plan/sky.md#f13-sky-mode) observer is done: one press or a tap on the globe sets a place, and the direction to any object is calculated from it. The [F15](docs/plan/solar-system.md#f15-moon--planets) Moon is calculated for the same observer. [F20](docs/plan/moments.md#f20-atlas-moments) added Moments, now a part of Orbital: ISS passes over the observer, their distance from the Moon, a sky chart and a replay. [F19](docs/plan/moments.md#f19-astronomical-calendar) made it a calendar with a choice of time zone. Next are [F29](docs/plan/shared.md#f29-scene-sharing) links to a pass. In v0.3, [F09](docs/plan/orbital.md#f09-orbital-mechanics), the [F08 ISS view](docs/plan/orbital.md#f08-satellite-tracking) and the [F25](docs/plan/shared.md#f25-reality-jump) follow camera were finished: Orbital shows the station, its orbit and a ground track with clock times. The camera flies to the ISS and follows it until the globe is dragged. A click on the ISS opens a 3D model of the station with facts. [F30 Famous places](docs/plan/earth.md#f30-famous-places) added 17 landmarks to Earth with icons, flights, texts, photos and 3D models. The v0.3 exit check passed on a physical phone on 25 December 2026, with simulated old and missing snapshots. Keep the existing menu framing, stable first render and reversible transition.
 
 ## How to use this plan
 
@@ -14,9 +14,9 @@ ATLAS is a browser-based 3D observatory for exploring Earth and space, simulatin
 
 ## Scope for 1.0
 
-Version 1.0 answers one question well: what is above me, when can I see it and where should I look. It ships five modules — Earth, Orbital, Sky, Moments and Director — as a public static site without an always-on server.
+Version 1.0 answers one question well: what is above me, when can I see it and where should I look. It ships four modules — Earth, Orbital, Sky and Moments — as a public static site without an always-on server.
 
-Features [after 1.0](#after-10) keep their entries for later planning. Checklist items tagged **Later** belong there too. Do not start them before 1.0 without approval. Feature IDs are stable: F10 merged into F08, F16 merged into F15, and F24, F27 and F28 were dropped (see [scope limits](#scope-limits)).
+Features [after 1.0](#after-10) keep their entries for later planning. Checklist items tagged **Later** belong there too. Do not start them before 1.0 without approval. Feature IDs are stable: F10 merged into F08, F16 merged into F15, and F22, F24, F27 and F28 were dropped (see [scope limits](#scope-limits)).
 
 ## Features
 
@@ -25,7 +25,6 @@ Features [after 1.0](#after-10) keep their entries for later planning. Checklist
 - **[Sky](docs/plan/sky.md)** — [F12 Stars & Constellations](docs/plan/sky.md#f12-stars--constellations) · [F13 Sky Mode](docs/plan/sky.md#f13-sky-mode) · [F14 Above Me](docs/plan/sky.md#f14-above-me)
 - **[Solar System](docs/plan/solar-system.md)** — [F15 Moon & Planets](docs/plan/solar-system.md#f15-moon--planets), used by Sky and Moments
 - **[Moments](docs/plan/moments.md)** — [F19 Astronomical Calendar](docs/plan/moments.md#f19-astronomical-calendar) · [F20 Atlas Moments](docs/plan/moments.md#f20-atlas-moments)
-- **[Director](docs/plan/director.md)** — [F22 Cinematic Director](docs/plan/director.md#f22-cinematic-director)
 - **[Shared tools](docs/plan/shared.md)** — [F23 Time Machine](docs/plan/shared.md#f23-time-machine) · [F25 Reality Jump](docs/plan/shared.md#f25-reality-jump) · [F29 Scene Sharing](docs/plan/shared.md#f29-scene-sharing)
 
 ### After 1.0
@@ -42,21 +41,21 @@ Features [after 1.0](#after-10) keep their entries for later planning. Checklist
 
 Each row ends in a runnable build. A feature can span releases. Its checklist tracks completion.
 
-| Version                  | Work in order                                                                               | Exit check                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.1 Foundation           | Workspace, Docker, menu, F01 baseline                                                       | Done. One canvas survives menu returns. Checked on desktop, mobile emulation and a Galaxy S24.                                                              |
-| 0.2 Living Earth         | F23 → F02 → F01 quality → F29 Earth links → startup budget. Show only working menu modules. | Done. Pause or seek, then open the link on another device through Docker on the local network with the same lighting and view. Startup stays within budget. |
-| 0.3 Earth to ISS         | Scheduled orbital snapshot → F09 → F08 ISS → F25                                            | Done. Follow the ISS, interrupt movement and inspect a time-stamped ground track. Verify stale and missing snapshots.                                       |
-| 0.4 First Atlas Moment   | F13 observer → F15 Moon → F20 passes → F19 calendar → F22 and F29                           | Complete the shared pass demo. Verify one known Moon alignment.                                                                                             |
-| 0.5 Sky                  | F08 groups and debris → F12 → F13 sky view → F15 planets and rendering → F14                | Filter satellites, switch to a local sky and list what is above an observer.                                                                                |
-| 0.6 Moments and Director | F20 transit search → F25 across scenes → F22 cross-scene sequences → F29 across modules     | Validate one transit geometry, interrupt a sequence spanning scenes and reopen a shared view in every module.                                               |
-| 1.0 Release              | Static deployment → [release checks](#release-checks)                                       | All five modules and approved scope verified on the public site.                                                                                            |
+| Version                | Work in order                                                                               | Exit check                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1 Foundation         | Workspace, Docker, menu, F01 baseline                                                       | Done. One canvas survives menu returns. Checked on desktop, mobile emulation and a Galaxy S24.                                                              |
+| 0.2 Living Earth       | F23 → F02 → F01 quality → F29 Earth links → startup budget. Show only working menu modules. | Done. Pause or seek, then open the link on another device through Docker on the local network with the same lighting and view. Startup stays within budget. |
+| 0.3 Earth to ISS       | Scheduled orbital snapshot → F09 → F08 ISS → F25                                            | Done. Follow the ISS, interrupt movement and inspect a time-stamped ground track. Verify stale and missing snapshots.                                       |
+| 0.4 First Atlas Moment | F13 observer → F15 Moon → F20 passes → F19 calendar → F29                                   | Complete the shared pass demo. Verify one known Moon alignment.                                                                                             |
+| 0.5 Sky                | F08 groups and debris → F12 → F13 sky view → F15 planets and rendering → F14                | Filter satellites, switch to a local sky and list what is above an observer.                                                                                |
+| 0.6 Moments            | F20 transit search → F25 across scenes → F29 across modules                                 | Validate one transit geometry, move between scenes at one shown time and reopen a shared view in every module.                                              |
+| 1.0 Release            | Static deployment → [release checks](#release-checks)                                       | All four modules and approved scope verified on the public site.                                                                                            |
 
-Give F20, F22 and F25 priority over new layers. Original solo estimates from project start were 1–2 weeks for the foundation, 3–6 weeks for Earth, 1–2 months for ISS and 2–4 months for the demo. Reassess after v0.3.
+Give F20 and F25 priority over new layers. Original solo estimates from project start were 1–2 weeks for the foundation, 3–6 weeks for Earth, 1–2 months for ISS and 2–4 months for the demo. Reassess after v0.3.
 
 ## Shared rules
 
-- **Navigation.** The menu lists working modules and at most one next planned module. Support direct routes, module switching, return to menu and shared settings. Earth and Orbital reuse one globe, as will Aviation and Maritime. Preserve camera, selection and time where compatible. Moments and Director orchestrate existing views.
+- **Navigation.** The menu lists working modules and at most one next planned module. Support direct routes, module switching, return to menu and shared settings. Earth and Orbital reuse one globe, as will Aviation and Maritime. Preserve camera, selection and time where compatible. Moments orchestrates existing views.
 - **Rendering.** Earth-based modules share the Cesium globe. Sky and the later Solar System Explorer use a separate Three.js scene loaded only on their routes. Both scenes read the same clock and domain results.
 - **Time.** Keep one UTC instant and display the time zone. Each layer separately identifies LIVE (latest observation), REPLAY (recorded samples) or SIMULATION (computed values and predictions). Current ISS coordinates are SIMULATION. Mark static illustrations explicitly. Never invent future traffic positions.
 - **Trust.** Expose source, units, measurement or model epoch, retrieval time, validity and uncertainty as applicable. Mark stale or unavailable layers. A failure in one source must leave the rest usable. See the [API draft and provider notes](docs/api.md).
@@ -70,7 +69,7 @@ Keep a €0 hosting and data target. Develop and test with Docker on the local n
 
 Excluded unless scope changes:
 
-- Historical replay and continuous traffic collection (F24), measurement tools (F27) and object comparison (F28).
+- Guided camera sequences (F22), built for v0.4 and removed. Historical replay and continuous traffic collection (F24), measurement tools (F27) and object comparison (F28).
 - Live cloud cover, detailed terrain, buildings, borders, city and time-zone map layers. The name and outline of the country under the pointer are in scope.
 - Cockpits, onboard satellite or ISS views, satellite coverage maps, What If Mode, Invisible Earth and Multiverse View.
 - Cosmic Photographer, photo editing or artistic render exports, Discovery Passport, soundtracks, ambient audio, Ambient Display and live wallpaper.
@@ -78,7 +77,7 @@ Excluded unless scope changes:
 
 ## Release checks
 
-- [ ] Every 1.0 checklist item is tested or has an explicitly approved and documented scope change. All five routes work from the menu.
+- [ ] Every 1.0 checklist item is tested or has an explicitly approved and documented scope change. All four modules open from the menu or from Orbital.
 - [ ] A clean checkout starts with Docker Compose. README covers configuration, startup, deployment and all required credits.
 - [ ] Reference calculations, failure handling, stale snapshots and source labels pass. No secrets reach the client.
 - [ ] Verify keyboard, touch, animation, quality settings, startup budget and performance on real desktop, tablet and phone hardware.
