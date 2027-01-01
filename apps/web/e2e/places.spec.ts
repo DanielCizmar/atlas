@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { places, type Place } from '../src/features/earth/places'
-import { desktops, overlaps, phones } from './overlaps'
+import { desktops, drawLess, overlaps, phones } from './overlaps'
 
 test.beforeEach(async ({ page }) => {
   // Tests must not depend on NASA's server. Without tiles the local map stays in place.
@@ -63,6 +63,7 @@ test('hides the icons and ignores unknown places', async ({ page }) => {
 })
 
 test('keeps the text about a place clear of the controls', async ({ page, isMobile }) => {
+  await drawLess(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // The longest texts, at night, when there is one more line.
   const size = ({ text, source }: Place) => text.length + source.name.length

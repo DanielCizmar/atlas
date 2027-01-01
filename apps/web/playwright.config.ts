@@ -1,11 +1,15 @@
 import { defineConfig } from '@playwright/test'
 
 const baseURL = 'http://127.0.0.1:4173'
+// Without a graphics card, as on CI, a single frame of the globe can take a good part of a second.
+const slow = Boolean(process.env.CI)
 export default defineConfig({
   testDir: './e2e',
-  timeout: 45000,
-  expect: { timeout: 15000 },
+  timeout: slow ? 120_000 : 45_000,
+  expect: { timeout: slow ? 30_000 : 15_000 },
   workers: 1,
+  // Lets CI split single files between runners.
+  fullyParallel: true,
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,

@@ -176,7 +176,8 @@ test('recalculates an open pass from new orbital data and stops a replay', async
   await issOnly(page)
   await rows(page).first().click()
   await page.getByRole('button', { name: 'Replay the pass' }).click()
-  await page.clock.runFor(15_000)
+  // A jump, because `runFor` would draw every frame of these 15 seconds.
+  await page.clock.fastForward(15_000)
   await expect(clockText(page)).toContainText(time(passes[0]!.set.utc))
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
 

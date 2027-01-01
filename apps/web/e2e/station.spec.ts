@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { dragGlobe } from './drag'
-import { desktops, overlaps, phones } from './overlaps'
+import { desktops, drawLess, overlaps, phones } from './overlaps'
 
 const { elements } = JSON.parse(readFileSync('src/domain/orbit/iss.fixture.json', 'utf8')) as {
   elements: unknown
@@ -116,6 +116,7 @@ test('shows facts and turns to a part of the station', async ({ page, isMobile }
 
 test('keeps the facts clear of the controls', async ({ page, isMobile }) => {
   test.slow()
+  await drawLess(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/orbital/iss')
   await expect(dots(page).first()).toBeAttached()
@@ -124,7 +125,8 @@ test('keeps the facts clear of the controls', async ({ page, isMobile }) => {
   for (const [width, height] of isMobile ? phones : desktops) {
     await page.setViewportSize({ width, height })
     for (const label of parts) {
-      await list.getByRole('button', { name: label }).click()
+      // Without waiting for frames of the globe, which a real click does.
+      await list.getByRole('button', { name: label }).dispatchEvent('click')
       await expect.poll(() => overlaps(page), `${label} at ${width} × ${height}`).toEqual([])
     }
     expect(

@@ -17,6 +17,10 @@ export const desktops = [
   [1366, 768],
 ] as const
 
+/** Draws the globe with fewer pixels, for tests that only measure the text around it. */
+export const drawLess = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem('atlas.quality', 'low'))
+
 /** Pairs of panels that share any area. */
 export const overlaps = (page: Page) =>
   page.evaluate(() => {
