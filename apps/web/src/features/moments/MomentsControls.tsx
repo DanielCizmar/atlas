@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Play } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router'
 import { clock, useClock } from '../../app/clock'
 import { setObserver, useObserver } from '../../app/observer'
 import { moonAt } from '../../domain/astronomy/moon'
@@ -27,6 +28,7 @@ import { skyEvents, visibilityFrom, type SkyEvent } from '../../domain/moments/s
 import type { Elements } from '../../domain/orbit/elements'
 import { describeDistance, formatEpoch } from '../../domain/orbit/format'
 import { USABLE_MS } from '../../domain/orbit/orbit'
+import { findLinkedEvent, parseMomentLink } from '../../domain/share/momentLink'
 import type { ClockState } from '../../domain/time/clock'
 import { zonedTime, type TimeZone } from '../../domain/time/zone'
 import type { Globe } from '../../scenes/globe/createGlobe'
@@ -34,6 +36,7 @@ import type { Station } from '../orbital/useStation'
 import { ViewerControls } from '../viewer/ViewerControls'
 import { clockTime, isNotable, lastShown, listed } from './listing'
 import { PlacePrompt } from './PlacePrompt'
+import { ShareMoment } from './ShareMoment'
 import { SkyChart } from './SkyChart'
 
 const day = 86_400_000
@@ -57,8 +60,12 @@ interface Opened {
   event?: SkyEvent
   /** The peak of the event, or the highest point of the pass when it was opened. */
   utc: number
-  /** Of the elements behind a pass. */
+  /** Of the elements behind a pass. Links without it cannot tell whether a pass has changed. */
   epoch?: number
+  /** From where `utc` is the highest point of the pass. Missing when a link does not say. */
+  seenFrom?: Observer
+  /** The place in a link. It is shown instead of the user's own, which stays as it is. */
+  place?: Observer
   before: ClockState
 }
 
@@ -71,6 +78,33 @@ function restoreTime(before: ClockState) {
   else clock.play()
 }
 
+/** What a shared link opens, and what the reader should know about it. */
+function readLink(search: string): { opened: Opened | null; notice: string } {
+  const { link, ignored } = parseMomentLink(search)
+  const event = link && link.kind !== 'iss-pass' ? findLinkedEvent(link) : undefined
+  if (link && (event || link.kind === 'iss-pass')) {
+    const { utc, epoch, place } = link
+    return {
+      opened: {
+        utc: event?.utc ?? utc,
+        ...(event && { event }),
+        ...(epoch !== undefined && { epoch }),
+        ...(place && { place, seenFrom: place }),
+        before: { ...clock.getState(), utc: clock.now() },
+      },
+      notice: ignored.length ? 'A part of this link was invalid and is left out.' : '',
+    }
+  }
+  return {
+    opened: null,
+    notice: link
+      ? 'The event in this link was not found, so here is the calendar.'
+      : ignored.length
+        ? 'This link is damaged or too new, so here is the calendar.'
+        : '',
+  }
+}
+
 interface Props {
   globe: Globe | null
   station: Station | undefined
@@ -80,8 +114,13 @@ interface Props {
 
 export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   const { utc } = useClock()
-  const observer = useObserver()
-  const [opened, setOpened] = useState<Opened | null>(null)
+  const own = useObserver()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  const [linked] = useState(() => readLink(search))
+  const [opened, setOpened] = useState(linked.opened)
+  const observer = opened?.place ?? own
+  const [notice, setNotice] = useState(linked.notice)
   const title = useRef<HTMLHeadingElement>(null)
   // An event opens at its top, and the calendar comes back where it was left.
   const panel = useRef<HTMLDivElement>(null)
@@ -117,9 +156,9 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   }, [globe, observer, opened])
   useEffect(() => {
     if (!globe || !observer) return
-    globe.showObserver(observer)
+    globe.showObserver(observer, observer === own ? 'Your place' : 'Place from the link')
     return () => globe.showObserver(null)
-  }, [globe, observer])
+  }, [globe, observer, own])
   useEffect(() => {
     if (observer || opened) aim()
   }, [observer, opened, aim])
@@ -142,23 +181,39 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
   }, [opened, elements, observer])
 
   function open(event: CalendarEvent) {
-    const utc = event.kind === 'pass' ? event.pass.culmination.utc : event.utc
     left.current = panel.current?.scrollTop ?? 0
     const before = { ...clock.getState(), utc: clock.now() }
     interrupted.current = before
-    setOpened({
-      utc,
-      ...(event.kind === 'pass' ? { epoch: event.pass.epoch } : { event }),
-      before,
-    })
-    clock.seek(utc)
+    const moment =
+      event.kind === 'pass'
+        ? {
+            utc: event.pass.culmination.utc,
+            epoch: event.pass.epoch,
+            ...(observer && { seenFrom: observer }),
+          }
+        : { utc: event.utc, event }
+    setOpened({ ...moment, before })
+    setNotice('')
+    clock.seek(moment.utc)
     clock.pause()
     title.current?.focus({ preventScroll: true })
   }
+  // The link has done its work once its event is open. A reload then shows the calendar.
+  useEffect(() => {
+    if (!search) return
+    if (linked.opened) {
+      interrupted.current = linked.opened.before
+      clock.seek(linked.opened.utc)
+      clock.pause()
+      title.current?.focus({ preventScroll: true })
+    }
+    void navigate(pathname, { replace: true })
+  }, [search, pathname, navigate, linked])
   const close = useCallback(() => {
     if (!opened) return
     restoreTime(opened.before)
     interrupted.current = null
+    setNotice('')
     setOpened(null)
     title.current?.focus({ preventScroll: true })
   }, [opened])
@@ -179,7 +234,9 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
       label="Moments viewer"
       toggles={toggles}
       back={{ to: '/orbital', label: 'Orbital' }}
-      centerLabel={observer ? 'Centre on your place' : 'Reset view'}
+      centerLabel={
+        !observer ? 'Reset view' : observer === own ? 'Centre on your place' : 'Centre on the place'
+      }
       onCenter={aim}
       readout={
         <>
@@ -190,9 +247,17 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
             <p className="micro place-line">
               {formatCoordinates(observer.latitude, observer.longitude)}
               {!opened && <button onClick={() => setObserver(null)}>Change place</button>}
+              {opened?.place && own && (
+                <button onClick={() => setOpened({ ...opened, place: undefined })}>
+                  Use my place
+                </button>
+              )}
             </p>
           )}
           <div ref={panel} className="moments">
+            <p className="notice" role="status">
+              {notice}
+            </p>
             {opened ? (
               <>
                 <button className="pass-close" onClick={close}>
@@ -201,11 +266,25 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
                 {opened.event && (
                   <EventDetail event={opened.event} shown={utc} observer={observer} zone={zone} />
                 )}
-                {!opened.event && (
-                  <p className="notice" role="status">
-                    {pass && pass.epoch !== opened.epoch && 'Recalculated from new orbital data.'}
-                    {!pass && 'The ISS does not pass over this place at that time.'}
-                  </p>
+                {!opened.event && !observer && <PlacePrompt globe={globe} />}
+                {!opened.event && observer && (
+                  <div className="notice" role="status">
+                    {pass && (
+                      <PassChange
+                        pass={pass}
+                        epoch={opened.epoch}
+                        utc={opened.seenFrom === observer ? opened.utc : undefined}
+                      />
+                    )}
+                    {!pass && elements && <MissingPass utc={opened.utc} elements={elements} />}
+                    {!elements && !failed && 'Loading orbital data…'}
+                    {!elements && failed && (
+                      <>
+                        The orbital data could not load, so the pass is missing.
+                        <button onClick={onRetry}>Try again</button>
+                      </>
+                    )}
+                  </div>
                 )}
                 {pass && station && elements && observer && (
                   <PassDetail
@@ -255,8 +334,51 @@ export function MomentsControls({ globe, station, failed, onRetry }: Props) {
           </div>
         </>
       }
-    />
+    >
+      {opened && (opened.event || pass) && (
+        <ShareMoment
+          key={opened.utc}
+          moment={
+            opened.event
+              ? { kind: opened.event.kind, utc: opened.event.utc }
+              : { kind: 'iss-pass', utc: pass!.culmination.utc, epoch: pass!.epoch }
+          }
+          title={opened.event?.title ?? 'ISS pass'}
+          observer={observer}
+        />
+      )}
+    </ViewerControls>
   )
+}
+
+/** Says when a pass differs from the one that was opened or shared, and by how much. */
+function PassChange({
+  pass,
+  epoch,
+  utc,
+}: {
+  pass: Pass
+  epoch: number | undefined
+  /** The earlier highest point, if it was for the same place. */
+  utc: number | undefined
+}) {
+  // Links keep whole seconds.
+  if (epoch === undefined || Math.abs(pass.epoch - epoch) < 1000) return null
+  const shift = utc === undefined ? 0 : Math.round((pass.culmination.utc - utc) / 1000)
+  const size = Math.abs(shift)
+  return (
+    <>
+      Recalculated from {pass.epoch > epoch ? 'new' : 'older'} orbital data.
+      {size > 1 &&
+        ` The highest point is now ${size < 120 ? `${size} s` : `${Math.round(size / 60)} min`} ${shift > 0 ? 'later' : 'earlier'}.`}
+    </>
+  )
+}
+
+function MissingPass({ utc, elements: { epoch } }: { utc: number; elements: Elements }) {
+  if (Math.abs(utc - epoch) <= USABLE_MS)
+    return 'The ISS does not pass over this place at that time.'
+  return `This pass cannot be calculated. The current orbital data cover only ${formatEpoch(epoch - USABLE_MS)} to ${formatEpoch(epoch + USABLE_MS)}.`
 }
 
 const views = [

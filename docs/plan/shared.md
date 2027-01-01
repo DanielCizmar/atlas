@@ -46,7 +46,7 @@ Open a scene from a versioned URL without an account.
 
 - [x] **v0.2** · Encode route, schema version, camera position and orientation, active layers and either a fixed UTC instant or now. Validate and bound all fields before applying them.
       Done for Earth: camera orientation is fixed while tilt is disabled and no layers exist yet, so v1 stores neither. Add both to the schema when they appear.
-- [ ] **v0.4** · Include the selected event or object and relevant settings. Share precise observer coordinates only on explicit opt-in. Warn when new elements change an old prediction.
+- [x] **v0.4** · Include the selected event or object and relevant settings. Share precise observer coordinates only on explicit opt-in. Warn when new elements change an old prediction. _An opened pass or event can be shared. The place is ticked for each link, and the time zone stays the reader’s own. Orbital data reach a week from their epoch, so an older pass explains that it cannot be calculated._
 - [ ] **v0.6** · Round-trip all 1.0 modules. Handle old versions, missing history and unavailable objects by restoring the safe subset and explaining omissions.
 
 **Verify** — Open a link in a fresh tab. Confirm fixed time, camera and layer settings match, while now advances. Test malformed links and confirm sensitive coordinates and credentials are absent by default.

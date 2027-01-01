@@ -32,18 +32,25 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const wrap = (longitude: number) => ((((longitude + 180) % 360) + 360) % 360) - 180
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
+/** A UTC instant to the second, such as `2026-12-21T12:00:00Z`. */
+export const formatLinkTime = (utc: number) =>
+  new Date(Math.floor(utc / 1000) * 1000).toISOString().replace('.000Z', 'Z')
+
+/** Requires an explicit UTC instant, so that a link means the same thing in every time zone. */
+export function parseLinkTime(text: string | null) {
+  const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/.test(text ?? '')
+    ? Date.parse(text!)
+    : NaN
+  return utc >= MIN_UTC && utc <= MAX_UTC ? utc : undefined
+}
+
 /**
  * Query string for an Earth scene, such as `v=1&t=2026-12-21T12:00:00Z&at=27.00,28.00,12000`.
  * Time is kept to the second, position to 0.01° and altitude to 1 km.
  */
 export function encodeEarthLink({ time, view }: EarthLink) {
   const params = new URLSearchParams({ v: String(LINK_VERSION) })
-  params.set(
-    't',
-    time === 'now'
-      ? 'now'
-      : new Date(Math.floor(time / 1000) * 1000).toISOString().replace('.000Z', 'Z'),
-  )
+  params.set('t', time === 'now' ? 'now' : formatLinkTime(time))
   if (view) {
     const latitude = clamp(view.latitude, -90, 90).toFixed(2)
     const longitude = wrap(view.longitude).toFixed(2)
@@ -66,12 +73,9 @@ export function parseEarthLink(search: string): ParsedLink {
 
   const time = params.get('t')
   if (time !== null && time !== 'now') {
-    // Require an explicit UTC instant so the link means the same thing in every time zone.
-    const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/.test(time)
-      ? Date.parse(time)
-      : NaN
-    if (Number.isFinite(utc) && utc >= MIN_UTC && utc <= MAX_UTC) link.time = utc
-    else ignored.push('t')
+    const utc = parseLinkTime(time)
+    if (utc === undefined) ignored.push('t')
+    else link.time = utc
   }
 
   const at = params.get('at')

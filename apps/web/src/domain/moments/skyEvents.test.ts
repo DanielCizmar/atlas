@@ -174,7 +174,7 @@ describe('eclipse details', () => {
   // Published: total in Tarifa from 10:45:05 to 10:49:44 CEST, and 86% covered in Madrid.
   it('tells what a place sees of a solar eclipse', () => {
     const tarifa = visibilityFrom(total, place(36.01, -5.6))!
-    expect(tarifa.text).toBe('Total from your place.')
+    expect(tarifa.text).toBe('Total from this place.')
     expect(tarifa.utc).toBeGreaterThan(utc('2027-08-02T08:45:00'))
     expect(tarifa.utc).toBeLessThan(utc('2027-08-02T08:50:00'))
     const madrid = visibilityFrom(total, place(40.417, -3.703))!

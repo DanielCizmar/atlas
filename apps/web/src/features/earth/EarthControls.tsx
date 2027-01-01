@@ -7,7 +7,7 @@ import { ViewerControls } from '../viewer/ViewerControls'
 import { PlaceDetails } from './PlaceDetails'
 import { PlacesMenu } from './PlacesMenu'
 import { places, type Place } from './places'
-import { ShareMenu } from './ShareMenu'
+import { ShareEarth } from './ShareEarth'
 
 const toggles = [
   ['Famous places', placeIconsShown],
@@ -74,7 +74,7 @@ export function EarthControls({ globe, place, position, notice }: Props) {
     >
       {/* A new key closes the list after a choice. */}
       <PlacesMenu key={place?.id} globe={globe} current={place?.id} />
-      <ShareMenu globe={globe} place={place} />
+      <ShareEarth globe={globe} place={place} />
     </ViewerControls>
   )
 }

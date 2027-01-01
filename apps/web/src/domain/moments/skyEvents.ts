@@ -452,10 +452,10 @@ export function visibilityFrom(event: SkyEvent, observer: Observer): Visibility 
   if (kind === 'full-moon') {
     const top = highest(Body.Moon, site, utc, 12)!
     if (top.elevation <= 0)
-      return { visible: false, text: 'The Moon stays below your horizon around this time.' }
+      return { visible: false, text: 'The Moon stays below the horizon around this time.' }
     return {
       visible: true,
-      text: `It climbs to ${Math.round(top.elevation)}° above your horizon.`,
+      text: `It climbs to ${Math.round(top.elevation)}° above the horizon.`,
       utc: top.utc,
     }
   }
@@ -467,14 +467,14 @@ export function visibilityFrom(event: SkyEvent, observer: Observer): Visibility 
     if (!top)
       return {
         visible: false,
-        text: 'The sky does not get dark at your place at this time of year.',
+        text: 'The sky does not get dark at this place at this time of year.',
       }
     const height = Math.round(top.elevation)
     if (height <= 0)
-      return { visible: false, text: 'The meteors’ origin stays below your horizon at night.' }
+      return { visible: false, text: 'The meteors’ origin stays below the horizon at night.' }
     return {
       visible: true,
-      text: `The meteors’ origin climbs to ${height}° above your horizon in the dark${height < 25 ? ', so expect only a few' : ''}.`,
+      text: `The meteors’ origin climbs to ${height}° above the horizon in the dark${height < 25 ? ', so expect only a few' : ''}.`,
       utc: top.utc,
     }
   }
@@ -486,16 +486,16 @@ export function visibilityFrom(event: SkyEvent, observer: Observer): Visibility 
     return {
       visible: false,
       text: withMoon
-        ? 'At your place it is day when they are closest.'
-        : 'The sky does not get dark at your place at this time of year.',
+        ? 'At this place it is day when they are closest.'
+        : 'The sky does not get dark at this place at this time of year.',
     }
   const height = Math.round(top.elevation)
   const name = event.beside ? 'The pair' : planet
   if (height <= 0)
-    return { visible: false, text: `${name} is below your horizon while the sky is dark enough.` }
+    return { visible: false, text: `${name} is below the horizon while the sky is dark enough.` }
   return {
     visible: true,
-    text: `${name} is up to ${height}° above your horizon while the sky is dark enough${height < 10 ? ', so you need a clear view to the horizon' : ''}.`,
+    text: `${name} is up to ${height}° above the horizon while the sky is dark enough${height < 10 ? ', so you need a clear view to the horizon' : ''}.`,
     utc: top.utc,
   }
 }
@@ -517,19 +517,19 @@ function solarFrom({ start, end }: SkyEvent, site: Site): Visibility {
     return {
       visible: false,
       text: ever
-        ? 'The Sun is below your horizon during the eclipse.'
-        : 'The Moon’s shadow misses your place.',
+        ? 'The Sun is below the horizon during the eclipse.'
+        : 'The Moon’s shadow misses this place.',
     }
   const { share, inside } = sunCovered(site, best.utc)
   if (inside >= 0)
     return {
       visible: true,
-      text: share === 1 ? 'Total from your place.' : 'A ring from your place.',
+      text: share === 1 ? 'Total from this place.' : 'A ring from this place.',
       utc: best.utc,
     }
   return {
     visible: true,
-    text: `Partial from your place, with up to ${percent(share)} of the Sun covered.`,
+    text: `Partial from this place, with up to ${percent(share)} of the Sun covered.`,
     utc: best.utc,
   }
 }
@@ -542,14 +542,14 @@ function lunarFrom({ start, end, utc }: SkyEvent, site: Site): Visibility {
     if (!up(at)) missed = true
     else if (best === undefined || Math.abs(at - utc) < Math.abs(best - utc)) best = at
   if (best === undefined)
-    return { visible: false, text: 'The Moon is below your horizon during the eclipse.' }
+    return { visible: false, text: 'The Moon is below the horizon during the eclipse.' }
   if (!missed)
-    return { visible: true, text: 'The Moon is up during the whole eclipse at your place.', utc }
+    return { visible: true, text: 'The Moon is up during the whole eclipse at this place.', utc }
   return up(utc)
     ? { visible: true, text: 'The Moon is up at the peak, but not during the whole eclipse.', utc }
     : {
         visible: true,
-        text: 'Only a part of the eclipse, without the peak, is above your horizon.',
+        text: 'Only a part of the eclipse, without the peak, is above the horizon.',
         utc: best,
       }
 }

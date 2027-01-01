@@ -7,6 +7,7 @@ import { USABLE_MS } from '../orbit/orbit'
 // the Moon's centre found in steps of 0.1 s. Neither uses refraction.
 import fixture from './passes.fixture.json'
 import { findPasses, rankByMoon, separationOf } from './passes'
+import transit from './transit.fixture.json'
 // Skyfield with DE421 and the same elements, sampled every 0.5 s: when the ISS is at least 10° up,
 // the Sun at least 6° down and the ISS in sunlight. `ellipsoid` tests the line to the Sun against
 // WGS84 and adds the highest point. `sphere` is Skyfield's own is_sunlit, with a spherical Earth.
@@ -113,6 +114,21 @@ describe('findPasses', () => {
     expect(shift).toBeGreaterThan(1000)
     expect(shift).toBeLessThan(120_000)
   })
+})
+
+it('finds a transit of the Moon that was filmed', () => {
+  const elements = parseElements(transit.elements)
+  const from = Date.parse('2003-11-08T00:00:00Z')
+  const at = (place: { latitude: number; longitude: number }) =>
+    rankByMoon(findPasses(elements, { ...place, height: 0 }, from, from + day))[0]!
+  const { moon } = at(transit.camera)
+  expect(moon!.kind).toBe('possible-transit')
+  expect(moon!.separation).toBeLessThan(moon!.moonRadius)
+  expect(new Date(moon!.utc).toISOString()).toContain('2003-11-08T08:16')
+  // Closer to the line that the alert gave, the ISS crosses closer to the middle of the Moon.
+  expect(at(transit.centreLine).moon!.separation).toBeLessThan(moon!.separation)
+  // The camera's owner had to leave home to see it.
+  expect(at(transit.home).moon!.kind).toBe('close')
 })
 
 it('ranks passes by distance from the Moon and leaves out those without it', () => {

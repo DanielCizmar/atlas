@@ -270,6 +270,108 @@ test('gives the time back when an event is left for another module', async ({ pa
   await expect(clockText(page)).toContainText('06:00:00')
 })
 
+const shared = (page: Page) => page.getByRole('textbox', { name: /^Link to this/ })
+
+test('shares a pass without the place unless it is ticked', async ({ page, browser, isMobile }) => {
+  await arrive(page)
+  await expect(page.getByRole('button', { name: /^Share this/ })).toHaveCount(0)
+  await issOnly(page)
+  await rows(page).first().click()
+  const top = time(passes[0]!.culmination.utc)
+  await page.getByRole('button', { name: 'Share this pass' }).click()
+  await expect(shared(page)).toHaveValue(
+    new RegExp(`/orbital/moments\\?v=1&event=iss-pass&t=2026-12-2\\dT${top}Z&epoch=[^&]+Z$`),
+  )
+  const without = await shared(page).inputValue()
+  const consent = page.getByRole('checkbox', { name: /Include the place/ })
+  await consent.check()
+  await expect(shared(page)).toHaveValue(`${without}&from=51.48,0.00`)
+  const link = await shared(page).inputValue()
+  const size = page.viewportSize()!
+  for (const [width, height] of isMobile
+    ? [
+        [740, 300],
+        [360, 560],
+      ]
+    : [[1024, 600]]) {
+    // prettier-ignore
+    await page.setViewportSize({ width: width!, height: height! })
+    await expect(page.locator('.share-panel')).toBeInViewport({ ratio: 1 })
+  }
+  await page.setViewportSize(size)
+  // The consent is for one link only.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Share this pass' }).click()
+  await expect(consent).not.toBeChecked()
+
+  // Another reader, who has a place far away.
+  const reader = await browser.newContext({ viewport: page.viewportSize(), isMobile })
+  const other = await reader.newPage()
+  await other.clock.setFixedTime(now)
+  await arrive(other, { latitude: -33.87, longitude: 151.21, height: 0 })
+  await other.goto(link)
+  await expect(other).toHaveURL(/\/orbital\/moments$/)
+  await expect(title(other, 'ISS pass')).toBeVisible()
+  await expect(other.locator('.place-line')).toContainText('51.48° N')
+  await expect(other.locator('.observer-mark')).toHaveText('Place from the link')
+  await expect(clockText(other)).toContainText(top)
+  // Found again to the second. The search itself differs by some milliseconds.
+  await expect(other.locator('.pass-points time').nth(1)).toHaveAttribute(
+    'datetime',
+    new RegExp(`T${top}`),
+  )
+  await expect(other.getByText(/Recalculated/)).toHaveCount(0)
+  // The reader's own place stays as it was.
+  await other.getByRole('button', { name: 'Use my place' }).click()
+  await expect(other.locator('.place-line')).toContainText('33.87° S')
+  await expect(other.getByText('does not pass over this place at that time')).toBeVisible()
+  await other.getByRole('button', { name: 'Calendar' }).click()
+  await expect(other.locator('.time-foot strong')).toHaveText('Live')
+  await expect(other.locator('.place-line')).toContainText('33.87° S')
+  await reader.close()
+})
+
+test('explains links whose pass has changed, is out of reach or needs a place', async ({
+  page,
+}) => {
+  await arrive(page, null)
+  const { culmination } = passes[0]!
+  const t = (utc: number) => new Date(utc).toISOString().slice(0, 19) + 'Z'
+  const pass = (utc: number, rest = '') =>
+    `/orbital/moments?v=1&event=iss-pass&t=${t(utc)}&epoch=2026-12-20T00:00:00Z${rest}`
+  await page.goto(pass(culmination.utc - 30_000, '&from=51.48,0.00'))
+  await expect(
+    page.getByText(/Recalculated from new orbital data. The highest point is now 3[01] s later/),
+  ).toBeVisible()
+  await page.goto(pass(now + 30 * day, '&from=51.48,0.00'))
+  await expect(page.getByText(/This pass cannot be calculated/)).toBeVisible()
+  await page.goto(pass(culmination.utc))
+  await expect(title(page, 'ISS pass')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Use my location' })).toBeVisible()
+
+  await page.goto('/orbital/moments?v=1&event=full-moon&t=2026-12-24T01:28:00Z&from=99,0')
+  await expect(title(page, 'Full Moon')).toBeVisible()
+  await expect(page.getByText('A part of this link was invalid')).toBeVisible()
+  await page.goto('/orbital/moments?v=1&event=comet&t=2026-12-24T01:28:00Z')
+  await expect(title(page, 'Moments')).toBeVisible()
+  await expect(page.getByText('This link is damaged or too new')).toBeVisible()
+  await expect(page.locator('.time-foot strong')).toHaveText('Live')
+})
+
+test('reopens a transit of the Moon that was filmed in 2003', async ({ page }) => {
+  const { elements, camera } = JSON.parse(
+    readFileSync('src/domain/moments/transit.fixture.json', 'utf8'),
+  ) as { elements: unknown; camera: { latitude: number; longitude: number } }
+  await page.route('**/data/orbits/stations.json', (route) =>
+    route.fulfill({ json: snapshot(elements) }),
+  )
+  const from = `${camera.latitude.toFixed(2)},${camera.longitude.toFixed(2)}`
+  await page.goto(`/orbital/moments?v=1&event=iss-pass&t=2003-11-08T08:16:00Z&from=${from}`)
+  await expect(page.getByText(/Possible Moon transit at 08:16:\d\d/)).toBeVisible()
+  await expect(page.locator('.pass-detail > p').first()).toHaveText(/8 Nov 2003/)
+  await expect(page.getByRole('img', { name: /Sky chart/ })).toBeVisible()
+})
+
 test('keeps the text clear of the controls and the clock', async ({ page, isMobile }) => {
   await arrive(page)
   await issOnly(page)

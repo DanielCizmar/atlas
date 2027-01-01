@@ -1,0 +1,34 @@
+{
+  "source": "ISS crossing the Moon, filmed by Ed Morana near Tracy, California, on 8 November 2003: https://pictures.ed-morana.com/ISSTransits. Elements, camera and a point on the predicted centre line from Thomas Fly’s analysis of the film, as quoted by a search engine because the page itself is offline. Home is Livermore, California, to 0.01°.",
+  "camera": {
+    "latitude": 37.7018,
+    "longitude": -121.4473
+  },
+  "centreLine": {
+    "latitude": 37.7067,
+    "longitude": -121.4597
+  },
+  "home": {
+    "latitude": 37.68,
+    "longitude": -121.77
+  },
+  "elements": {
+    "OBJECT_NAME": "ISS (ZARYA)",
+    "OBJECT_ID": "1998-067A",
+    "EPOCH": "2003-11-07T13:39:26.752896",
+    "MEAN_MOTION": 15.63752493,
+    "ECCENTRICITY": 0.0006419,
+    "INCLINATION": 51.6313,
+    "RA_OF_ASC_NODE": 17.3303,
+    "ARG_OF_PERICENTER": 113.5906,
+    "MEAN_ANOMALY": 246.5926,
+    "EPHEMERIS_TYPE": 0,
+    "CLASSIFICATION_TYPE": "U",
+    "NORAD_CAT_ID": 25544,
+    "ELEMENT_SET_NO": 901,
+    "REV_AT_EPOCH": 0,
+    "BSTAR": 0.00018257,
+    "MEAN_MOTION_DOT": 0.00014961,
+    "MEAN_MOTION_DDOT": 0
+  }
+}

@@ -792,6 +792,25 @@ dialog a {
   outline: 2px solid var(--ice);
   outline-offset: 1px;
 }
+.share-panel .share-place {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.share-panel .share-place input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ice);
+}
+.share-place small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #a9bacb;
+}
 .share-actions {
   display: flex;
   justify-content: flex-end;
@@ -972,6 +991,9 @@ dialog a {
 }
 .moments .notice:empty {
   margin: 0;
+}
+.moments .notice:not(:empty) {
+  margin-bottom: 8px;
 }
 .calendar-options {
   display: grid;
@@ -1993,6 +2015,12 @@ time.simulated {
   }
   .popover-panel {
     width: 216px;
+  }
+  /* Too tall to end at its button. */
+  .popover-panel:has(.share-place) {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
   }
   .quality-options {
     display: flex;

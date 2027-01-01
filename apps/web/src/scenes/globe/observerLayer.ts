@@ -5,7 +5,7 @@ export function createObserverLayer(container: HTMLElement, scene: Scene) {
   const overlay = document.createElement('div')
   overlay.className = 'observer-overlay'
   overlay.hidden = true
-  overlay.innerHTML = '<span class="observer-mark"><span>Your place</span></span>'
+  overlay.innerHTML = '<span class="observer-mark"><span></span></span>'
   const mark = overlay.firstElementChild as HTMLElement
   container.append(overlay)
 
@@ -22,7 +22,8 @@ export function createObserverLayer(container: HTMLElement, scene: Scene) {
   })
 
   return {
-    show(at: { latitude: number; longitude: number } | null) {
+    show(at: { latitude: number; longitude: number } | null, name: string) {
+      mark.firstElementChild!.textContent = name
       // Slightly above the ellipsoid, so that rounding cannot hide it below the horizon.
       position = at ? Cartesian3.fromDegrees(at.longitude, at.latitude, 2000) : undefined
       overlay.hidden = !at

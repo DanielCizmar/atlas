@@ -662,8 +662,8 @@ export async function createGlobe(
       if (preview === false) compose(revealed)
     },
     /** Marks the place of observation, or nothing. */
-    showObserver(at: { latitude: number; longitude: number } | null) {
-      observerMark.show(at)
+    showObserver(at: { latitude: number; longitude: number } | null, name = 'Your place') {
+      observerMark.show(at, name)
     },
     /** Shows a satellite with its orbit and ground track. `fast` keeps only the orbit. */
     showSatellite(elements: Elements | null, fast: boolean) {
